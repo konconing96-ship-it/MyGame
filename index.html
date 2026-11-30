@@ -580,7 +580,7 @@ body #ftl:active{filter:brightness(1.2)}
       <button class="btn" data-m="Бойцы"><i>🥊</i>Бойцы</button>
       <button class="btn" data-m="Клуб"><i>🛡️</i>Клуб</button>
       <button class="btn" data-m="Друзья"><i>👥</i>Друзья</button>
-      <button class="btn" data-m="KISIKGRADER"><i>🎰</i>KISIKGRADER</button>
+      <button class="btn" data-m="KISIKGRADER" style="display:none"><i>🎰</i>KISIKGRADER</button>
       <button class="btn" data-m="Рынок"><i>💱</i>Рынок</button>
     </div>
     
@@ -3597,6 +3597,22 @@ setInterval(function(){try{var g=document.getElementById('game');if(g&&getComput
 /* ===== KISIKGRADER (апгрейдер) ===== */
 .side.r .btn[data-m="KISIKGRADER"]{background:linear-gradient(#f0abfc,#a21caf);font-size:8.5px;letter-spacing:-.2px;white-space:nowrap}
 .side.r .btn[data-m="Рынок"]{background:linear-gradient(#fb923c,#c2410c)}
+/* пока KISIKGRADER скрыт, Рынок стоит на его месте (без прыжка при появлении) */
+.side.r .btn[data-m="KISIKGRADER"][style*="none"]+.btn[data-m="Рынок"]{margin-top:140px}
+@media (max-height:520px){.side.r .btn[data-m="KISIKGRADER"][style*="none"]+.btn[data-m="Рынок"]{margin-top:70px}}
+@media (orientation:portrait){.side.r .btn[data-m="KISIKGRADER"][style*="none"]+.btn[data-m="Рынок"]{margin-top:190px}}
+/* горизонтальный режим: счётчик раундов выше (у верхнего края), FPS в левом нижнем углу */
+@media (orientation:landscape){
+ #rnd{top:6px;gap:6px;padding:3px 10px;font-size:13px}
+ .rpp i{width:12px;height:12px}
+ #fps{left:max(4px,env(safe-area-inset-left));right:auto;top:auto;bottom:max(4px,env(safe-area-inset-bottom));transform:none}
+}
+@media (orientation:landscape) and (max-height:520px){#rnd{top:4px;padding:2px 10px}}
+/* горизонтальный режим: KISIKGRADER и Рынок выше, сразу под «Друзья» */
+@media (orientation:landscape){
+ .side.r .btn[data-m="KISIKGRADER"]{margin-top:8px}
+ .side.r .btn[data-m="KISIKGRADER"][style*="none"]+.btn[data-m="Рынок"]{margin-top:8px}
+}
 #ugm .box{width:min(94vw,400px);padding:14px}
 #ugm .fh{margin-bottom:8px}#ugm .fh h2{font-size:22px;margin:0}
 .ugt{display:flex;gap:6px;margin-bottom:8px}
@@ -3655,6 +3671,7 @@ $g('ugst').oninput=upd;
 m.querySelector('.ugs').onclick=function(e){var b=e.target.closest('button');if(!b||busy)return;var q=b.dataset.q;setStake(q==='min'?RES[cur].min:q==='h'?Math.floor(bal()/2):bal())};
 $g('ugspin').onclick=function(){
  if(busy)return;
+ if(!ugOpen()){ugCheck();return}
  var st=stake(),r=RES[cur];
  if(st<r.min)return say('Минимальная ставка '+r.min+' '+r.e);
  if(st>bal())return say('Не хватает ресурса '+r.e);
@@ -3671,7 +3688,17 @@ $g('ugspin').onclick=function(){
   if(stake()>bal())setStake(bal());upd();
  },4400);
 };
-document.querySelector('[data-m="KISIKGRADER"]').onclick=open;
+var kb=document.querySelector('[data-m="KISIKGRADER"]');
+/* доступ: только одна пятница, 22:00–23:00 по Москве (UTC+3) */
+var UG_DATE=[2026,12,4]; /* единственный день доступа (пятница), поменять тут */
+function ugOpen(){var d=new Date(Date.now()+3*3600000);return d.getUTCFullYear()===UG_DATE[0]&&d.getUTCMonth()+1===UG_DATE[1]&&d.getUTCDate()===UG_DATE[2]&&d.getUTCHours()===22}
+function ugCheck(){
+ var ok=ugOpen();
+ kb.style.display=ok?'':'none';
+ if(!ok&&m.classList.contains('on')&&!busy)m.classList.remove('on');
+}
+kb.onclick=function(){if(ugOpen())open();else ugCheck()};
+ugCheck();setInterval(ugCheck,1000);
 })();
 </script>
 <style>
