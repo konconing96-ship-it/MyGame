@@ -2073,21 +2073,21 @@ function tag(o){const el=o.tg;if(o.dead||(o.tm!=0&&(o.hid||o.bu>0))){el.style.di
  el.style.display='block';el.style.transform=`translate(${(v.x*.5+.5)*innerWidth}px,${(-v.y*.5+.5)*innerHeight-34}px)`;
  el.children[0].textContent=Math.max(0,Math.ceil(o.hp))+(o.ht>0?' +'+o.hv:'')+((o.ai?o.uc:G.ch)>=1?' ⚡':'')+(o.ju>0?' 🔥+'+o.ju*20+'%':'');el.querySelector('i').style.width=Math.max(0,o.hp/o.max*100)+'%'}
 /* ===== Умный ИИ ботов: включается, если у твоего бойца 2000+ кубков ===== */
-const SMART_T=2000,AUTO_DELAY=700,AUTO_GAP=1300;let AUTO_LAST=0; // AUTO_GAP — пауза (мс) между выстрелами автоатаки // AUTO_DELAY — через сколько мс удержания кнопки атаки включается автоатака
+const SMART_T=2000,SMART_T2=3000,SMART_T3=4000,SK_LOW=.8,SK_MID=1,SK_HIGH=1.2,AUTO_DELAY=700,AUTO_GAP=1300; /* 2000–2999 кубков: умный ИИ на 20% слабее · 3000–3999: как раньше на 2000+ · 4000+: сильнее */let AUTO_LAST=0; // AUTO_GAP — пауза (мс) между выстрелами автоатаки // AUTO_DELAY — через сколько мс удержания кнопки атаки включается автоатака
 
-function smartBots(){const on=(ST.ft&&ST.ft[G.pfi]||0)>=SMART_T;G.all.forEach(o=>{if(o.ai){o.smart=on;o.tgt=null;o.flee=0;o.sd=Math.random()<.5?1:-1;o.sdT=0}})}
+function smartBots(){const tr=ST.ft&&ST.ft[G.pfi]||0,on=tr>=SMART_T,sk=tr>=SMART_T3?SK_HIGH:tr>=SMART_T2?SK_MID:SK_LOW;G.all.forEach(o=>{if(o.ai){o.smart=on;o.sk=sk;o.tgt=null;o.flee=0;o.sd=Math.random()<.5?1:-1;o.sdT=0}})}
 function botAI2(b,dt){if(motion(b,dt))return;b.uc=Math.min(1,b.uc+dt*.02*(b.f.m?2:1));
- const T=G.wu>0?[]:vfoes(b),cl=(v,m)=>Math.max(-m,Math.min(m,v)),ml=b.f.m,R=b.f.r,all=G.all,dm=D(b),hp=b.hp/b.max;
+ const T=G.wu>0?[]:vfoes(b),cl=(v,m)=>Math.max(-m,Math.min(m,v)),ml=b.f.m,R=b.f.r,all=G.all,dm=D(b),hp=b.hp/b.max,SK=b.sk||1,JK=Math.pow(SK,-3),CK=1/(1+(SK-1)*.75);
  /* выбор цели: ближе, слабее, можно добить, общая цель с командой */
  let t=null,bs=1e9;
- T.forEach(e=>{const dd=Math.hypot(e.x-b.x,e.z-b.z);let sc=dd+e.hp/e.max*8;if(e.hp<=dm*1.3)sc-=12;if(b.tgt===e)sc-=2.5;all.forEach(a=>{if(a!==b&&!a.dead&&a.tm==b.tm&&a.tgt===e)sc-=2});if(sc<bs){bs=sc;t=e}});
+ T.forEach(e=>{const dd=Math.hypot(e.x-b.x,e.z-b.z);let sc=dd+e.hp/e.max*8;if(e.hp<=dm*1.3)sc-=12*SK;if(b.tgt===e)sc-=2.5;all.forEach(a=>{if(a!==b&&!a.dead&&a.tm==b.tm&&a.tgt===e)sc-=2*SK});if(sc<bs){bs=sc;t=e}});
  b.tgt=t;
  if(t){b.lk={x:t.x,z:t.z};b.ss=0}else if(!b.ss){b.ss=1;b.lk={x:(Math.random()*2-1)*A*.55,z:(Math.random()*2-1)*A*.55}}
  let dx=b.lk.x-b.x,dz=b.lk.z-b.z,d=Math.hypot(dx,dz)||1;
  if(!t&&d<1.8){b.lk={x:(Math.random()*2-1)*A*.6,z:(Math.random()*2-1)*A*.6};dx=b.lk.x-b.x;dz=b.lk.z-b.z;d=Math.hypot(dx,dz)||1}
  /* отступление и лечение, если проигрываем дуэль */
- if(b.flee){if(hp>.6||(!t&&hp>.45))b.flee=0}else if(t&&hp<.33&&!(t.hp<=dm*2.2)&&t.hp/t.max>=hp-.1)b.flee=1;
- b.sdT-=dt;if(b.sdT<=0){b.sdT=.35+Math.random()*.9;b.sd=Math.random()<.5?1:-1}
+ if(b.flee){if(hp>.6||(!t&&hp>.45))b.flee=0}else if(t&&hp<.33*SK&&!(t.hp<=dm*2.2)&&t.hp/t.max>=hp-.1)b.flee=1;
+ b.sdT-=dt;if(b.sdT<=0){b.sdT=(.35+Math.random()*.9)/SK;b.sd=Math.random()<.5?1:-1}
  let k,sw,ax=dx/d,az=dz/d;
  if(!t){k=1;sw=0}
  else if(b.flee){const sx=b.sx-b.x,sz=b.sz-b.z,sl=Math.hypot(sx,sz)||1;ax=-ax*.7+sx/sl*.5;az=-az*.7+sz/sl*.5;const al=Math.hypot(ax,az)||1;ax/=al;az/=al;k=1;sw=.35}
@@ -2095,18 +2095,18 @@ function botAI2(b,dt){if(motion(b,dt))return;b.uc=Math.min(1,b.uc+dt*.02*(b.f.m?
  else{const di=t.f.m?R*.85:R*.7;k=d>di+1.5?1:d<di-1.5?-1.1:0;sw=.9}
  let bx_=ax*k-az*b.sd*sw,bz_=az*k+ax*b.sd*sw;
  /* уклонение от летящих снарядов */
- G.pr.forEach(q=>{if(q.o.tm==b.tm)return;const sp=Math.hypot(q.vx,q.vz);if(sp<1)return;const ux=q.vx/sp,uz=q.vz/sp,rx=b.x-q.x,rz=b.z-q.z,al=rx*ux+rz*uz;if(al<0||al>8)return;const pe=rx*uz-rz*ux;if(Math.abs(pe)>1.4)return;const sg=Math.abs(pe)<.15?b.sd:(pe>0?1:-1),w=1.6*(1-al/8);bx_+=uz*sg*w;bz_+=-ux*sg*w});
+ G.pr.forEach(q=>{if(q.o.tm==b.tm)return;const sp=Math.hypot(q.vx,q.vz);if(sp<1)return;const ux=q.vx/sp,uz=q.vz/sp,rx=b.x-q.x,rz=b.z-q.z,al=rx*ux+rz*uz;if(al<0||al>8)return;const pe=rx*uz-rz*ux;if(Math.abs(pe)>1.4)return;const sg=Math.abs(pe)<.15?b.sd:(pe>0?1:-1),w=1.6*SK*SK*(1-al/8);bx_+=uz*sg*w;bz_+=-ux*sg*w});
  /* не толпиться с союзниками */
  all.forEach(a=>{if(a===b||a.dead||a.tm!=b.tm)return;const ex=b.x-a.x,ez=b.z-a.z,dd=Math.hypot(ex,ez);if(dd<2.4&&dd>.01){bx_+=ex/dd*.5;bz_+=ez/dd*.5}});
  if(b.esc>0){b.esc-=dt;const c=Math.cos(b.ea),s=Math.sin(b.ea),nx=bx_*c-bz_*s;bz_=bx_*s+bz_*c;bx_=nx}
- const bm=Math.hypot(bx_,bz_)||1,sp=b.f.sp*.97*dt*(b.sl>0?.5:1)*(b.bu>0?1.4:1)*(b.wh>0?1.3:1)*(b.gsp>0?1+(b.gsk||.5):1)*(b.stt&&b.stt.psp||1);mv(b,bx_/bm*sp,bz_/bm*sp);b.mp=1;
+ const bm=Math.hypot(bx_,bz_)||1,sp=b.f.sp*.97*(1+(SK-1)*.25)*dt*(b.sl>0?.5:1)*(b.bu>0?1.4:1)*(b.wh>0?1.3:1)*(b.gsp>0?1+(b.gsk||.5):1)*(b.stt&&b.stt.psp||1);mv(b,bx_/bm*sp,bz_/bm*sp);b.mp=1;
  b.ct+=dt;if(b.ct>.6){if(Math.hypot(b.x-b.qx,b.z-b.qz)<.35&&!(t&&d<2.5)){b.esc=.9;b.ea=(Math.random()<.5?1:-1)*(1.2+Math.random()*.6)}b.qx=b.x;b.qz=b.z;b.ct=0}
  const ang=t?(ml?Math.atan2(t.x-b.x,t.z-b.z):leadA(b,t)):0;
  b.face=t?ang:Math.atan2(bx_,bz_);if(b.bu>0||b.wh>0)return;
- if(t&&b.cd<=0){const dd=Math.hypot(t.x-b.x,t.z-b.z),jit=(Math.random()-.5)*.05,dmg=b.f.dmg*(b.gdb>0?1+(b.gdm||.5):1);
+ if(t&&b.cd<=0){const dd=Math.hypot(t.x-b.x,t.z-b.z),jit=(Math.random()-.5)*.05*JK,dmg=b.f.dmg*(b.gdb>0?1+(b.gdm||.5):1);
   if(b.uc>=1&&ultOk(b,dd)&&(!b.flee||dd<6||t.hp<=dm*3)){b.uc=0;b.cd=.9;ult(b,ang+jit);return}
-  if(ml){if(dd<R+.3){b.cd=(b.f.slam?.9:b.f.elf?.34:.45)+.08;b.rv=1.1;if(b.f.slam)slam(b,ang,dmg);else strike(b,ang,dmg)}}
-  else if(dd<R+.8){b.cd=(b.f.jen?.8:.5)+.08+Math.random()*.08;b.rv=1.1;shot(b,ang+jit,dmg)}}}
+  if(ml){if(dd<R+.3){b.cd=((b.f.slam?.9:b.f.elf?.34:.45)+.08)*CK;b.rv=1.1;if(b.f.slam)slam(b,ang,dmg);else strike(b,ang,dmg)}}
+  else if(dd<R+.8){b.cd=((b.f.jen?.8:.5)+.08+Math.random()*.08)*CK;b.rv=1.1;shot(b,ang+jit,dmg)}}}
 function botAI(b,dt){if(b.smart)return botAI2(b,dt);if(motion(b,dt))return;b.uc=Math.min(1,b.uc+dt*.02*(b.f.m?2:1));const T=G.wu>0?[]:vfoes(b),t=T.length?near(b,T):null,cl=(v,m)=>Math.max(-m,Math.min(m,v));
  if(t){b.lk={x:t.x,z:t.z};b.ss=0}else if(!b.ss){b.ss=1;b.lk={x:cl(b.x+(Math.random()-.5)*16,A-3),z:cl(b.z+(Math.random()-.5)*16,A-3)}}
  let dx=b.lk.x-b.x,dz=b.lk.z-b.z,d=Math.hypot(dx,dz)||1;
@@ -3938,6 +3938,7 @@ body.xfl.ing .ex{right:max(26px,env(safe-area-inset-right))}
 #glt b{position:absolute;font:900 15px/1.1 ui-monospace,Menlo,Consolas,monospace;white-space:nowrap;text-shadow:2px 0 #f00,-2px 0 #0ff;animation:glt 1s steps(1,end) infinite}
 @keyframes glt{0%{opacity:1;transform:translateX(0)}25%{opacity:0}40%{opacity:1;transform:translateX(-6px) skewX(-12deg)}70%{opacity:.2}85%{opacity:1;transform:translateX(5px)}}
 #evcd.fin{font-size:14px;padding:7px 18px;background:linear-gradient(90deg,#7c2d12e8,#b45309e8);border-color:#fde047}
+html.inv{filter:invert(1)}
 #chc{position:fixed;top:max(114px,calc(env(safe-area-inset-top) + 106px));left:50%;transform:translateX(-50%);background:#000b;border:2px solid #fde047;border-radius:999px;padding:4px 12px;font-size:13px;font-weight:900;color:#fff;display:none;pointer-events:none;z-index:6;white-space:nowrap;text-shadow:0 2px 0 #000}
 </style>
 <script>
@@ -3960,7 +3961,7 @@ var BN={1:['#ff3d9a','🌈 X2 НАЧАЛСЯ!','10 минут x2 кубки · �
         8:['#ff7a18','🔥 ЛИХОРАДКА X2!','Эффекты выключены · до 23:00 победы дают x2 кубки','Лихорадка! Двойные кубки до одиннадцати!'],
         7:['#ff2d2d','💥 X100 КУБКОВ!','Всего 5 секунд! Успей закончить бой','Икс сто! Пять секунд!'],
         6:['#ff00e6','🌀 X10 КУБКОВ!','5 минут: экран плывёт, а победы дают в 10 раз больше кубков','Десять иксов! Держись, экран поплыл!'],
-        5:['#ff3b30','🔥 X5 КУБКИ!','5 минут: победы дают в 5 раз больше кубков','Пятикратные кубки! Быстрее в бой!'],
+        5:['#ff3b30','🔥 X5 КУБКИ И ИНВЕРСИЯ!','5 минут: цвета всей игры перевёрнуты, победы дают x5 кубков','Инверсия! Пятикратные кубки! Быстрее в бой!'],
         4:['#fde047','🎁 ЛИХОРАДКА СУНДУКОВ!','x3 кубки · сундуки в боях · 🤠 вышел новый боец Джени','Лихорадка сундуков! Тройные кубки! Вышел новый боец Джени!']};
 /* багованный фон лобби: рваные полосы и «ошибки», раскладка каждый раз случайная */
 var gl=null,gi=0,TX=['ERROR','ОШИБКА','404','NaN','undefined','TEXTURE NOT FOUND','0xDEADBEEF','SEGFAULT','null','BUG','Ошибка фона','█▓▒░▒▓█','FATAL','???','[object Object]','stack overflow','ТЕКСТУРА НЕ НАЙДЕНА'],CL=['#00fff0','#ff00e6','#fff','#b6ff00','#ff3b30','#ffe600','#111'];
@@ -3982,7 +3983,7 @@ function tick(){
  else if(f===2){el.classList.add('go');el.innerHTML='❄️ Новая карта · <b>x2 🏆</b> · ещё '+mmss(EVT2-n)}
  else if(f===3){el.innerHTML='🎁 Лихорадка сундуков и <b>x3 🏆</b> через '+mmss(EVT3-n)}
  else if(f===4){el.classList.add('go');el.innerHTML='🎁 Лихорадка сундуков · <b>x3 🏆</b> · ещё '+mmss(EVT4-n)}
- else if(f===5){el.classList.add('go');el.innerHTML='🔥 <b>x5 🏆</b> · ещё '+mmss(EVT5-n)}
+ else if(f===5){el.classList.add('go');el.innerHTML='🔄 Инверсия · <b>x5 🏆</b> · ещё '+mmss(EVT5-n)}
  else if(f===6){el.classList.add('go');el.innerHTML='🌀 <b>x10 🏆</b> · ещё '+mmss(EVT6-n)}
  else if(f===7){el.classList.add('go');el.innerHTML='💥 <b>x100 🏆</b> · ещё '+Math.max(1,Math.ceil((EVT7-n)/1000))+' с'}
  else if(f===8){el.classList.add('go');el.innerHTML='🔥 Лихорадка <b>x2 🏆</b> · ещё '+mmss(EVT8-n)}
@@ -3996,7 +3997,7 @@ function tick(){
   else if(xph===1){xph=2}}catch(e){}
  rb.classList.toggle('on',f===1);
  if(lbEl)lbEl.classList.toggle('rbg',n>=EVT1&&n<EVT4);
- glitch(f===6);document.body.classList.toggle('xfl',f===6);
+ glitch(f===6);document.body.classList.toggle('xfl',f===6);document.documentElement.classList.toggle('inv',f===5);
  if(f!==ph){if(BN[f]){if(ph!==-1)banner.apply(null,BN[f]);else if(f!==9)setTimeout(function(){if(ph===f)banner(BN[f][0],BN[f][1],BN[f][2],'')},4500)}ph=f}}
 tick();setInterval(tick,1000);
 /* если игрок закрыл игру, не открыв сундуки, — откроем при заходе в лобби */
