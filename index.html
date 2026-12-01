@@ -3365,9 +3365,13 @@ var FIREBASE_CONFIG={apiKey:"AIzaSyASXPbNcEwcEZV7JG7hGix-bj7UnHDZR4U",authDomain
    var cr=firebase.auth.EmailAuthProvider.credential(mail(n),p);
    auth.currentUser.linkWithCredential(cr).then(function(){if(!ST.nick){ST.nick=n;var e=document.getElementById('nk');if(e)e.textContent=n}saveS();CL.user=auth.currentUser;lset('br_acc',CL.user.uid);startSession(function(){});msg('Аккаунт создан ✅');renderSet()})
    .catch(function(e){msg(e.code=='auth/email-already-in-use'?'Этот ник уже занят':e.code=='auth/weak-password'?'Слишком простой пароль':'Ошибка: '+e.message)})};
-  if(g('cli'))g('cli').onclick=function(){var n=g('cln').value.trim(),p=g('clp').value;if(!n||!p)return msg('Введи ник и пароль');
-   if(!confirm('Прогресс на этом устройстве заменится сохранением аккаунта. Продолжить?'))return;
-   CL.forceNext=1;CL.ready=0;auth.signInWithEmailAndPassword(mail(n),p).catch(function(e){CL.forceNext=0;CL.ready=1;msg(e.code=='auth/invalid-credential'||e.code=='auth/wrong-password'||e.code=='auth/user-not-found'?'Неверный ник или пароль':'Ошибка: '+e.message)})};
+  if(g('cli'))g('cli').onclick=function(){var b=g('cli'),n=g('cln').value.trim(),p=g('clp').value,T='Войти в существующий';if(!n||!p)return msg('Введи ник и пароль');
+   /* вместо confirm(): во встроенных браузерах (Telegram, PWA) он может молча блокироваться, и кнопка «не нажимается» */
+   if(!b.getAttribute('data-arm')){b.setAttribute('data-arm','1');b.textContent='Точно? Нажми ещё раз';setTimeout(function(){if(!b.disabled){b.removeAttribute('data-arm');b.textContent=T}},6000);return msg('Прогресс на этом устройстве заменится сохранением аккаунта. Нажми «Войти» ещё раз, чтобы подтвердить')}
+   b.disabled=true;b.textContent='Входим…';
+   var rst=function(){b.disabled=false;b.removeAttribute('data-arm');b.textContent=T};
+   var wd=setTimeout(function(){if(!CL.ready){rst();msg('Сервер долго не отвечает. Проверь интернет (иногда помогает VPN или другая сеть) и попробуй ещё раз')}},20000);
+   CL.forceNext=1;CL.ready=0;auth.signInWithEmailAndPassword(mail(n),p).catch(function(e){clearTimeout(wd);rst();CL.forceNext=0;CL.ready=1;msg(e.code=='auth/invalid-credential'||e.code=='auth/wrong-password'||e.code=='auth/user-not-found'?'Неверный ник или пароль':e.code=='auth/network-request-failed'?'Нет связи с сервером. Проверь интернет':'Ошибка: '+e.message)})};
   if(g('cpb'))g('cpb').onclick=function(){var o=g('cpo').value,n=g('cpn').value,cu=auth.currentUser;
     if(!o||!n)return msg('Введи текущий и новый пароль');if(n.length<6)return msg('Новый пароль от 6 символов');if(o===n)return msg('Новый пароль совпадает с текущим');
     if(!cu||!cu.email)return msg('Сначала создай аккаунт');
@@ -3400,7 +3404,7 @@ var FIREBASE_CONFIG={apiKey:"AIzaSyASXPbNcEwcEZV7JG7hGix-bj7UnHDZR4U",authDomain
    watch(function(d){if(!d.sid)retry()});retT=setInterval(retry,15000)}
   function startSession(next){
    if(!CL.user||CL.user.isAnonymous){next();return}
-   claim().then(function(ok){
+   Promise.race([claim(),new Promise(function(_,no){setTimeout(function(){no(new Error('claim timeout'))},12000)})]).then(function(ok){
     if(!ok){block();return}
     hold=1;CL.blocked=0;clearInterval(hbT);
     hbT=setInterval(function(){if(hold&&CL.user)uref().set({hb:Date.now()},{merge:true}).catch(function(){})},20000);
@@ -3472,6 +3476,8 @@ var FIREBASE_CONFIG={apiKey:"AIzaSyASXPbNcEwcEZV7JG7hGix-bj7UnHDZR4U",authDomain
  function boot(n){if(window.firebase&&firebase.apps&&firebase.apps.length)return;
  loadAny('app').then(function(){return loadAny('auth')}).then(function(){return loadAny('firestore')}).then(function(){
   firebase.initializeApp(FIREBASE_CONFIG);auth=firebase.auth();db=firebase.firestore();
+  /* iOS (ярлык на рабочем столе/PWA): стандартный стриминг Firestore там часто зависает — переключаем на long polling */
+  try{db.settings({experimentalForceLongPolling:true,merge:true})}catch(e){console.warn(e)}
   auth.onAuthStateChanged(function(u){
    if(u){CL.user=u;if(!u.isAnonymous)lset('br_acc',u.uid);var f=CL.forceNext;CL.forceNext=0;startSession(function(){pull(f)});try{if(document.getElementById('stm').classList.contains('on'))renderSet()}catch(e){}}
    else{CL.user=null;auth.signInAnonymously().catch(function(e){CL.err=e.code=='auth/operation-not-allowed'||e.code=='auth/admin-restricted-operation'?'В Firebase не включён вход Anonymous':e.message;console.warn(e)})}})
@@ -3492,17 +3498,17 @@ var FIREBASE_CONFIG={apiKey:"AIzaSyASXPbNcEwcEZV7JG7hGix-bj7UnHDZR4U",authDomain
 (function(){
 // ---------- Акция: маска (вкладка АКЦИИ в магазине) ----------
 var SALE_END=Date.UTC(2026,11,5,19,0,0); // 5 декабря 22:00 МСК
-var MASK_GEMS=49, MASK_RUB=29, MASK_NAME='Bagnat';
+var MASK_GEMS=29, MASK_RUB=29, MASK_NAME='Bagnat';
 var PAY_URL=window.EV_PAY_URL||''; // сюда можно вписать ссылку на оплату 29 ₽
 try{ACC[0].n=MASK_NAME}catch(e){}
 window.evShopOpen=function(){return Date.now()<SALE_END};
 // ---------- Магазин: вкладка АКЦИИ ----------
 window.evPromoHTML=function(){var own=accHas('mask'),end=SALE_END;
- return '<div class="evcard"><div class="evtag">АКЦИЯ</div><div style="font-size:44px">🎭</div><img alt="" src="'+FACE_SRC+'"><h3 style="font-size:22px">'+MASK_NAME+'</h3>'+
+ return '<div class="evcard"><div class="evtag">АКЦИЯ</div><div style="font-size:44px">🎭</div><img alt="" src="'+FACE_SRC+'"><h3 style="font-size:22px">'+MASK_NAME+(own?'<br><small style="font-size:12px;color:#86efac">✅ у тебя: '+(+ST.acc.mask||1)+'</small>':'')+'</h3>'+
  '<p>Украшение для бойцов: твоё лицо на голове бойца. Можно надеть на любого бойца в «Украшениях», но одновременно — только на одном (переедет к тому, на кого наденешь).</p><small>В магазине до 5 декабря 22:00 МСК. Осталось</small><div class="cd gt" id="evcd2" style="font-size:20px">'+fmtT(end-Date.now())+'</div>'+
- (own?'<p>✅ Куплено! Надень в «Бойцы → Украшения»</p>':'<div class="evpr"><button class="btn gb3" style="margin:0" onclick="evBuy()">'+MASK_GEMS+' 💎</button><button class="btn gb3 evrub" style="margin:0" onclick="evPay()">'+MASK_RUB+' ₽</button></div>')+'</div>'};
-window.evBuy=function(){if(!window.evShopOpen())return say('Акция закончилась');if(accHas('mask'))return;if(ST.gems<MASK_GEMS)return say('Не хватает гемов 💎 (нужно '+MASK_GEMS+')');
- ST.gems-=MASK_GEMS;ST.acc=ST.acc||{};ST.acc.mask=1;saveS();curU();say('🎭 Куплено: '+MASK_NAME+'! Надень в «Украшениях» бойца');renderShop()};
+ ('<div class="evpr"><button class="btn gb3" style="margin:0" onclick="evBuy()">'+MASK_GEMS+' 💎</button><button class="btn gb3 evrub" style="margin:0" onclick="evPay()">'+MASK_RUB+' ₽</button></div>')+'</div>'};
+window.evBuy=function(){if(!window.evShopOpen())return say('Акция закончилась');if(ST.gems<MASK_GEMS)return say('Не хватает гемов 💎 (нужно '+MASK_GEMS+')');
+ ST.gems-=MASK_GEMS;ST.acc=ST.acc||{};ST.acc.mask=(+ST.acc.mask||0)+1;saveS();curU();say('🎭 Куплено: '+MASK_NAME+' (у тебя: '+ST.acc.mask+')! Надень в «Украшениях» бойца');renderShop()};
 window.evPay=function(){if(!window.evShopOpen())return say('Акция закончилась');if(PAY_URL)return void window.open(PAY_URL,'_blank');say('Оплата в рублях пока не подключена')};
 var shopWas=null;
 setInterval(function(){var so=window.evShopOpen();
