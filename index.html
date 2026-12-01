@@ -3596,9 +3596,9 @@ function vCat(c){S.cat=c;S.id=null;S.tok++;var cat=CATS.find(function(x){return 
 /* ---------- Экран 3: предмет и все предложения ---------- */
 function vItem(id){var a=find(id);S.id=id;S.cat=a.t;S.offers=null;S.armed=null;var tk=++S.tok;
  document.getElementById('mkt').textContent=a.e+' '+a.n;
- B().innerHTML=backBtn()+'<div class="mkhero">'+pic(a,1)+'<div><b>'+esc(a.n)+'</b><small>У тебя: '+cnt(id)+' шт.</small></div></div><button class="btn gb2" id="mksell" style="margin-top:0">💰 ПРОДАТЬ</button><h3 class="mkh">Предложения на рынке</h3><div id="mkol"><small>Загружаю…</small></div><button class="btn mkre" id="mkrf">🔄 Обновить</button>';
+ B().innerHTML=backBtn()+'<div class="mkhero">'+pic(a,1)+'<div><b>'+esc(a.n)+'</b><small>У тебя: '+cnt(id)+' шт.</small></div></div>'+(id==='mask'?'<div class="mke">🎭 Продажа масок на рынке запрещена.</div>':'<button class="btn gb2" id="mksell" style="margin-top:0">💰 ПРОДАТЬ</button>')+'<h3 class="mkh">Предложения на рынке</h3><div id="mkol"><small>Загружаю…</small></div><button class="btn mkre" id="mkrf">🔄 Обновить</button>';
  document.getElementById('mkbk').onclick=function(){vCat(a.t)};
- document.getElementById('mksell').onclick=vSell;
+ var sellBtn=document.getElementById('mksell');if(sellBtn)sellBtn.onclick=vSell;
  document.getElementById('mkrf').onclick=function(){vItem(id)};
  var c=cl(),ol=document.getElementById('mkol');
  if(!c){ol.innerHTML='<div class="mke">Подключаюсь к облаку…<br>Подожди пару секунд и нажми «Обновить».</div>';return}
@@ -3638,7 +3638,7 @@ function doCancel(o,done){if(!o||S.busy)return;var c=cl();if(!c)return say('Не
   done&&done()}).catch(function(e){S.busy=0;say(errMsg(e))})}
 
 /* ---------- Экран 4: продать ---------- */
-function vSell(){var a=find(S.id),have=cnt(S.id);S.tok++;
+function vSell(){if(S.id==='mask')return say('🎭 Продажа масок на рынке запрещена.');var a=find(S.id),have=cnt(S.id);S.tok++;
  document.getElementById('mkt').textContent='💰 Продать · '+a.n;
  var low=(S.offers&&S.offers.length)?S.offers[0].price:0;
  B().innerHTML=backBtn()+'<div class="mkhero">'+pic(a,1)+'<div><b>'+esc(a.n)+'</b><small>У тебя: '+have+' шт.</small></div></div>'+
@@ -3650,7 +3650,7 @@ function vSell(){var a=find(S.id),have=cnt(S.id);S.tok++;
   else if(p>MAXP)bx.innerHTML='<small>Максимальная цена — '+MAXP+' 💎</small>';
   else bx.innerHTML='<div class="mkl"><span>Цена на рынке</span><b>💎 '+p+'</b></div><div class="mkl"><span>Комиссия рынка 10%</span><b>−'+fee(p)+' 💎</b></div><div class="mkl tot"><span>Ты получишь</span><b>💎 '+net(p)+'</b></div>'}
  inp.oninput=pv;pv();
- document.getElementById('mkgo').onclick=function(){var p=parseInt(inp.value,10),id=S.id;
+ document.getElementById('mkgo').onclick=function(){var p=parseInt(inp.value,10),id=S.id;if(id==='mask')return say('🎭 Продажа масок на рынке запрещена.');
   if(!(p>=MINP))return say('Минимальная цена — '+MINP+' 💎');if(p>MAXP)return say('Слишком дорого, максимум '+MAXP+' 💎');
   if(S.busy||cnt(id)<1)return;var c=cl();if(!c)return say('Нет связи с облаком, подожди пару секунд');
   S.busy=1;give(id,-1);
