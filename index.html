@@ -2879,12 +2879,10 @@ CCO=[[51.5,[25,50]],[25,[50,125]],[15,[125,250]],[7,[250,500]],[1.5,[2533,2533]]
 CGM=[[50,[2,2]],[25,[4,4]],[15,[5,10]],[7,[10,30]],[3,[30,100]]];
 const rr=l=>{const r=wr(l);return ri(r[0],r[1])};
 var caseBusy=0;
-function casesHTML(){const free=ST.cclaim!=dk();
- return `<div class="cbox"><div class="gift">${free?'<span class="shk">📦</span>':'📦'}</div><h3>Обычный кейс</h3><p>В каждом кейсе очки прокачки и монеты, плюс 20% шанс на гемы</p>`+
-  (free?`<button class="btn gb2" onclick="openCase(1)">ОТКРЫТЬ БЕСПЛАТНО</button>`:`<div class="cd" id="cd2">${fmt(nextR()-Date.now())}</div><small>Бесплатный кейс обновится в 01:00 по Москве</small>`)+
-  `<button class="btn gb3" onclick="openCase(0)">Открыть за 5 💎</button>
-  <details><summary>Шансы</summary>💪 всегда: 2–5 (40%), 5–15 (25%), 15–30 (15%), 30–50 (10%), 50–100 (7%), 500 (3%)<br>🪙 всегда: 25–50 (51.5%), 50–125 (25%), 125–250 (15%), 250–500 (7%), 2533 (1.5%)<br>💎 шанс 20%: 2 (50%), 4 (25%), 5–10 (15%), 10–30 (7%), 30–100 (3%)</details></div>`+
-  boxesHTML()}
+function casesHTML(){
+ const items=[['📦','Обычный кейс'],...BX.map(b=>[b.e,b.n])];
+ return items.map(([e,n])=>`<div class="cbox off" style="opacity:.55;filter:grayscale(1);text-align:center"><div class="gift" style="font-size:60px">${e}</div><h3>${n}</h3><p>Покупка и открытие через магазин временно отключены</p><button class="btn gb3" disabled style="background:#4b5563;filter:grayscale(1);opacity:1;cursor:not-allowed">🔒 НЕДОСТУПЕН</button></div>`).join('');
+}
 // Кейсы с бойцами: шанс на каждую редкость считается отдельно
 const BX=[
  {e:'🧰',n:'Маленький кейс',g:15,m:2,gx:1,gc:.3,f:[[1,50],[2,15],[3,5]]},
