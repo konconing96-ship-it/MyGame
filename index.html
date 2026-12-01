@@ -3364,18 +3364,19 @@ var FIREBASE_CONFIG={apiKey:"AIzaSyASXPbNcEwcEZV7JG7hGix-bj7UnHDZR4U",authDomain
     Promise.race([dirty?push():Promise.resolve(true),to]).then(function(ok){if(ok===true||(!dirty&&lget(DIRTYK)!=='1'))out();else msg('Не удалось сохранить прогресс в облако. Проверь интернет и попробуй ещё раз')})}};
 
   /* ===== одно устройство на аккаунте ===== */
-  var SID=(function(){var v=null;try{v=sessionStorage.getItem('br_sid')}catch(e){}if(!v){v=Math.random().toString(36).slice(2)+Date.now().toString(36);try{sessionStorage.setItem('br_sid',v)}catch(e){}}return v})(),
-      STALE=60000,hold=0,hbT=0,retT=0,unsub=0,ov=null;
+  var SID=(function(){var v=null;try{v=localStorage.getItem('br_did')||sessionStorage.getItem('br_sid')}catch(e){}if(!v){v=Math.random().toString(36).slice(2)+Date.now().toString(36)}try{localStorage.setItem('br_did',v);sessionStorage.setItem('br_sid',v)}catch(e){}return v})(),
+      STALE=90000,hold=0,hbT=0,retT=0,unsub=0,ov=null;
   function uref(){return db.collection('users').doc(CL.user.uid)}
   function claim(){var r=uref();return db.runTransaction(function(tx){return tx.get(r).then(function(sn){var d=sn.exists?sn.data():{};
-   if(d.sid&&d.sid!==SID&&Date.now()-(+d.hb||0)<STALE)return false;tx.set(r,{sid:SID,hb:Date.now()},{merge:true});return true})})}
+   if(d.sid&&d.sid!==SID&&Math.abs(Date.now()-(+d.hb||0))<STALE)return false;tx.set(r,{sid:SID,hb:Date.now()},{merge:true});return true})})}
   function stopWatch(){if(unsub){unsub();unsub=0}}
   function watch(cb){stopWatch();unsub=uref().onSnapshot(function(sn){if(sn.metadata.fromCache||!sn.exists)return;cb(sn.data())},function(){})}
   function retry(){if(!CL.blocked||!CL.user)return;claim().then(function(ok){if(ok)location.reload()}).catch(function(){})}
   function block(){if(CL.blocked)return;CL.blocked=1;hold=0;clearInterval(hbT);stopWatch();
    ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;z-index:2147483000;background:rgba(10,12,24,.97);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;font-weight:900';
-   ov.innerHTML='<div style="font-size:64px">📱</div><h1 style="font-size:clamp(24px,7vw,40px);color:#ffd23f;margin:8px 0">Другое устройство на аккаунте</h1><p style="max-width:420px;margin:0 0 16px;opacity:.9">Этот аккаунт сейчас играет на другом устройстве. Одновременно играть можно только с одного. Закрой игру там — и здесь всё откроется само.</p><button class="btn" id="clb1">Проверить снова</button><button class="btn g" id="clb2">Выйти из аккаунта</button>';
+   ov.innerHTML='<div style="font-size:64px">📱</div><h1 style="font-size:clamp(24px,7vw,40px);color:#ffd23f;margin:8px 0">Другое устройство на аккаунте</h1><p style="max-width:420px;margin:0 0 16px;opacity:.9">Этот аккаунт сейчас играет на другом устройстве. Одновременно играть можно только с одного. Закрой игру там — и здесь всё откроется само.</p><button class="btn" id="clb0">Играть здесь</button><button class="btn g" id="clb1">Проверить снова</button><button class="btn g" id="clb2">Выйти из аккаунта</button>';
    document.body.appendChild(ov);
+   ov.querySelector('#clb0').onclick=function(){if(!CL.user)return;uref().set({sid:SID,hb:Date.now()},{merge:true}).then(function(){location.reload()}).catch(function(){})};
    ov.querySelector('#clb1').onclick=retry;
    ov.querySelector('#clb2').onclick=function(){CL.reloading=1;auth.signOut().then(function(){ldel('br_st');ldel('br_fr');ldel(UPD);ldel(REV);ldel(DIRTYK);location.reload()})};
    watch(function(d){if(!d.sid)retry()});retT=setInterval(retry,15000)}
@@ -3390,7 +3391,7 @@ var FIREBASE_CONFIG={apiKey:"AIzaSyASXPbNcEwcEZV7JG7hGix-bj7UnHDZR4U",authDomain
    }).catch(function(e){console.warn('Firebase session',e);next()})}
   function recheck(){if(!hold||CL.blocked||!CL.user||CL.user.isAnonymous)return;claim().then(function(ok){if(!ok)block()}).catch(function(){})}
   document.addEventListener('visibilitychange',function(){if(!document.hidden)recheck()});
-  addEventListener('pageshow',function(e){if(e.persisted)recheck()});
+  addEventListener('pageshow',function(e){if(e.persisted)recheck()});addEventListener('online',recheck);addEventListener('focus',recheck);
   addEventListener('pagehide',function(){if(hold&&!CL.blocked&&db&&CL.user)try{uref().set({sid:'',hb:0},{merge:true})}catch(e){}});
 
   /* ===== Таблица лидеров: игроки, топ по бойцам, профили ===== */
