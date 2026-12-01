@@ -453,7 +453,7 @@ body #ftl:active{filter:brightness(1.2)}
 .advc{border-radius:14px;padding:8px 2px;text-align:center;background:#ffffff14;border:2px solid #ffffff22;font-weight:900;line-height:1.1;cursor:default}
 .advc b{display:block;font-size:12px;color:#fff9}.advc span{display:block;font-size:24px;margin:2px 0}.advc small{display:block;font-size:10px;color:#fff8}
 .advc.ok{background:linear-gradient(#ef4444,#991b1b);border-color:#fde68a;animation:advp 1s infinite alternate;cursor:pointer}
-.advc.got{background:#16a34a55;border-color:#4ade80}.advc.lk{opacity:.55}.advc.big{grid-column:span 2}
+.advc.got{background:#16a34a55;border-color:#4ade80}.advc.lkd{opacity:.55}.advc.big{grid-column:span 2}
 @keyframes advp{to{transform:scale(1.07);box-shadow:0 0 14px #fde68a}}
 #advo{width:100%;margin-top:12px}
 .advdot{position:absolute;top:4px;right:6px;width:14px;height:14px;border-radius:50%;background:#ef4444;border:2px solid #fff;display:none}
@@ -566,8 +566,26 @@ body #ftl:active{filter:brightness(1.2)}
 #snh{margin-top:10px;font-size:13px;color:#fde68a;opacity:.9;animation:pulse 1.6s infinite}
 /* Лидеры и Рынок ниже, чтобы не касались мест команды */
 .side .btn:nth-child(4){margin-top:140px}
-@media (max-height:520px){.side .btn:nth-child(4){margin-top:70px}}
+@media (max-height:520px) and (orientation:landscape){.side .btn:nth-child(4){margin-top:4px}}
+@media (max-height:400px) and (orientation:landscape){.side{top:38px;gap:3px}.side .btn{padding:2px 2px;font-size:9px}.side .btn i{font-size:15px;margin-bottom:0}}
 @media (orientation:portrait){.side .btn:nth-child(4){margin-top:190px}}
+</style>
+<style>
+/* ===== Адвент: ровные подписи в клетках, компактная сетка в горизонтальном режиме ===== */
+.advc{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:76px;padding:6px 2px;box-sizing:border-box}
+.advc b,.advc small{display:block;width:100%;text-align:center;white-space:nowrap;line-height:1.2;overflow:hidden;text-overflow:ellipsis}
+.advc span{display:flex;align-items:center;justify-content:center;height:32px;line-height:1;margin:0;font-size:24px}
+#advc{padding-bottom:8px}
+#advo{display:block;text-align:center;line-height:1.2;white-space:normal}
+@media (orientation:landscape){
+ #advm .box{width:min(96vw,800px)}
+ .advg{grid-template-columns:repeat(8,1fr);gap:6px}
+ .advc{min-height:62px;padding:4px 1px}
+ .advc span{height:26px;font-size:20px}
+ .advc b{font-size:11px}.advc small{font-size:9px}
+ .advc.big{grid-column:1/-1;flex-direction:row;gap:12px;min-height:46px}
+ .advc.big b,.advc.big small{width:auto}
+}
 </style>
 </head><body><div id="fps"></div>
 <div id="load">
@@ -3055,7 +3073,7 @@ function advLeft(){const n=Date.now();let t;if(ST.advc===advCyc())t=(advCyc()+1)
 function renderAdv(){const nx=advNext(),done=ST.advc===advCyc(),lf=advLeft();
  let h='<div class="advt" id="advtm">'+(lf===null?'🎁 Подарок готов, забирай!':lf===undefined?'Все подарки получены 🎉':'Следующий подарок через '+lf+' (13:00 МСК)')+'</div><div class="advg">';
  for(let d=0;d<ADV_N;d++){const got=ST.adv.includes(d),ok=!got&&d===nx&&!done,un=!got&&advUT(d)<=Date.now();
-  h+=`<div class="advc ${got?'got':ok?'ok':'lk'}${d==31?' big':''}"${ok?' onclick="advOpen()"':''}><b>${advLabel(d)}</b><span>${got?'✅':ok||un?(d==31?'🎄':'🎁'):'🔒'}</span><small>${got?'Получен':ok?'Открыть':un?'Завтра':'Скоро'}</small></div>`}
+  h+=`<div class="advc ${got?'got':ok?'ok':'lkd'}${d==31?' big':''}"${ok?' onclick="advOpen()"':''}><b>${advLabel(d)}</b><span>${got?'✅':ok||un?(d==31?'🎄':'🎁'):'🔒'}</span><small>${got?'Получен':ok?'Открыть':un?'Завтра':'Скоро'}</small></div>`}
  h+='</div><button class="btn gb3" id="advo"'+(nx>=0&&!done?'':' disabled')+' onclick="advOpen()">'+(done&&nx>=0?'Сегодня уже открыто':nx>=0?'Открыть подарок':'Нет доступных подарков')+'</button>';
  $('advc').innerHTML=h;advDot()}
 function advOpen(){if(ST.advc===advCyc())return say('Сегодня уже открыто, жди 13:00 МСК ⏳');const d=advNext();if(d<0)return say('Новых подарков пока нет');
@@ -3734,11 +3752,11 @@ setInterval(function(){try{var g=document.getElementById('game');if(g&&getComput
 .side.r .btn[data-m="KISIKGRADER"][style*="none"]+.btn[data-m="Рынок"]{margin-top:140px}
 @media (max-height:520px){.side.r .btn[data-m="KISIKGRADER"][style*="none"]+.btn[data-m="Рынок"]{margin-top:70px}}
 @media (orientation:portrait){.side.r .btn[data-m="KISIKGRADER"][style*="none"]+.btn[data-m="Рынок"]{margin-top:190px}}
-/* горизонтальный режим: счётчик раундов выше (у верхнего края), FPS в левом нижнем углу */
+/* горизонтальный режим: счётчик раундов выше (у верхнего края), FPS в правом нижнем углу */
 @media (orientation:landscape){
  #rnd{top:6px;gap:6px;padding:3px 10px;font-size:13px}
  .rpp i{width:12px;height:12px}
- #fps{left:max(4px,env(safe-area-inset-left));right:auto;top:auto;bottom:max(4px,env(safe-area-inset-bottom));transform:none}
+ #fps{left:auto;right:max(8px,env(safe-area-inset-right));top:auto;bottom:max(4px,env(safe-area-inset-bottom));transform:none}
 }
 @media (orientation:landscape) and (max-height:520px){#rnd{top:4px;padding:2px 10px}}
 /* горизонтальный режим: KISIKGRADER и Рынок выше, сразу под «Друзья» */
@@ -4045,4 +4063,38 @@ setTimeout(function(){try{if(!G&&!document.querySelector('.modal.on'))evGifts()}
  setInterval(function(){try{if(typeof G!=='undefined'&&G)return}catch(e){}check()},4000);
 })();
 </script>
+<style>
+/* ===== Горизонтальный режим: кейсы, акции, пропуск без вертикальной прокрутки ===== */
+@media (orientation:landscape) and (max-height:700px){
+ /* кейсы: кнопка сразу под описанием, таймер и подпись — под кнопкой, поэтому кнопки на одном уровне */
+ #shc[data-t="1"]>.cbox{display:flex;flex-direction:column;align-items:stretch}
+ #shc[data-t="1"]>.cbox>.gift{order:0;text-align:center}
+ #shc[data-t="1"]>.cbox>h3{order:1;text-align:center}
+ #shc[data-t="1"]>.cbox>p{order:2;text-align:center}
+ #shc[data-t="1"]>.cbox>.btn{order:3}
+ #shc[data-t="1"]>.cbox>.cd{order:4;font-size:16px;margin:6px 0 0;text-align:center}
+ #shc[data-t="1"]>.cbox>small{order:5;font-size:10px;line-height:1.25;text-align:center;margin-top:2px}
+ #shc[data-t="1"]>.cbox>details{order:6;margin-top:6px}
+ /* акции: всё на одном экране, без прокрутки */
+ #shc[data-t="6"]>.shw{width:100%!important;max-height:100%;overflow:hidden;padding:0;border:0;background:none;display:flex}
+ #shc[data-t="6"] .evcard{flex:1;min-height:0;margin:0;padding:10px 16px;display:grid;grid-template-columns:120px 1fr;grid-template-rows:auto auto auto auto;column-gap:16px;row-gap:4px;align-content:center;align-items:center;text-align:left}
+ #shc[data-t="6"] .evcard>:nth-child(2){display:none}
+ #shc[data-t="6"] .evcard>img{grid-column:1;grid-row:1/4;justify-self:center;width:88px;height:88px;margin:0}
+ #shc[data-t="6"] .evcard>h3{grid-column:1;grid-row:4;text-align:center;margin:0}
+ #shc[data-t="6"] .evcard>:nth-child(5){grid-column:2;grid-row:1;margin:0}
+ #shc[data-t="6"] .evcard>:nth-child(6){grid-column:2;grid-row:2;margin:0}
+ #shc[data-t="6"] .evcard>:nth-child(7){grid-column:2;grid-row:3;margin:0}
+ #shc[data-t="6"] .evcard>:nth-child(8){grid-column:2;grid-row:4;margin:0}
+}
+/* пропуск: уровни листаются только вправо, вверх-вниз не двигается */
+@media (orientation:landscape) and (max-height:560px){
+ #bp #bpw{display:flex;flex-direction:column;overflow-y:hidden!important;overflow-x:auto!important;touch-action:pan-x;overscroll-behavior:contain;padding-bottom:4px}
+ #bp #bpw .bpr{margin-bottom:4px;min-height:0}
+ #bp #bpw .bpr:nth-child(2){flex:none}
+ #bp #bpw .bpr:not(:nth-child(2)){flex:1 1 0}
+ #bp #bpw .bpr:not(:nth-child(2)) .cl{height:auto;min-height:0;overflow:hidden;align-self:stretch}
+ #bp #bpw .bpr:last-child{margin-bottom:0}
+ #bp #bpw .cl{font-size:18px}
+}
+</style>
 </body></html>
