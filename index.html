@@ -679,7 +679,7 @@ document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{document.getElem
 // 3D бойцы, лобби и игра 1 на 1
 const $=id=>document.getElementById(id);
 const F=[
-{n:"Громила Рекс",tr:"Алкаши",d:"Ближний бой · тяжёлый кулак. Ульта «Нокаут» — прыжок и сокрушительный удар по земле (~440 урона): оглушает врагов рядом, а вторая ударная волна (~260) отбрасывает остальных",e:"🥊",hp:3200,dmg:557,sp:4.0,m:1,r:2.0,q:0,box:1,body:0x2563eb,skin:0xf5b48a,hair:0x111827,glove:0xdc2626,sc:.85},
+{n:"Громила Рекс",tr:"Алкаши",d:"Ближний бой · тяжёлый кулак. Ульта «Таран» — молниеносный рывок вперёд на 10 метров: Рекс неуязвим во время бега, сбивает всех на пути (~500 урона, оглушение) и в конце бьёт по земле ударной волной (~250)",e:"🥊",hp:3200,dmg:557,sp:4.0,m:1,r:2.0,q:0,box:1,body:0x2563eb,skin:0xf5b48a,hair:0x111827,glove:0xdc2626,sc:.85},
 {n:"Рико",tr:"Дикий Запад",d:"Дальний бой · меткий ковбой",e:"🤠",hp:2400,dmg:360,sp:4.5,m:0,r:11,q:1,cow:1,body:0x7c3f1d,skin:0xf5c9a0,hair:0x3b1e0e,glove:0x8a5a2b,sc:.82},
 {n:"Гранит",tr:"Голем",d:"Ближний бой · каменный голем",e:"🗿",hp:4500,dmg:487,sp:3.2,m:1,r:3.68,q:2,slam:1,gran:1,body:0x77808f,skin:0x9ba5b5,hair:0x555d6b,glove:0x555d6b,sc:.85},
 {n:"Тень",tr:"Ниндзя",d:"Дальний бой · ниндзя-убийца",e:"🥷",hp:1200,dmg:576,sp:5.4,m:0,r:9,q:3,nin:1,body:0x6d28d9,skin:0xd6b9a0,hair:0x000000,glove:0x1f2937,sc:.88},
@@ -2029,6 +2029,17 @@ function leap(p,a,dd){let d=6;
  let x=p.x,z=p.z;for(let s=.25;s<=d;s+=.25){const nx=p.x+Math.sin(a)*s,nz=p.z+Math.cos(a)*s;
   if(Math.abs(nx)>A-.7||Math.abs(nz)>A-.7||OB.some(o=>Math.abs(nx-o.x)<o.w/2+.7&&Math.abs(nz-o.z)<o.d/2+.7)||WT.some(w=>Math.hypot(nx-w.x,nz-w.z)<w.r+.7))break;x=nx;z=nz}
  p.jp={sx:p.x,sz:p.z,tx:x,tz:z,t:0,d:.55};p.ds=9;p.face=a}
+function rexDash(p,a){const DIST=10,T=.42,N=9,done=new Set(),sx=Math.sin(a),sz=Math.cos(a);
+ p.ds=T;p.dh=1;p.dvx=sx*DIST/T;p.dvz=sz*DIST/T;p.face=a;p.inv=Math.max(p.inv||0,T+.1);p.rv=1;G.sh=Math.max(G.sh||0,.25);
+ dring(p.x,p.z,.5,2.4,.3,0xf59e0b);sparks(p.x,p.z,16,0xfde047);puffs(p.x,p.z,0xd6b98c,0xf59e0b);
+ for(let i=1;i<=N;i++)G.sc.push({t:i*T/N,fn:()=>{if(G.over||p.dead)return;
+  puffs(p.x-sx*.6,p.z-sz*.6,0xd6b98c,0xf59e0b);sparks(p.x,p.z,5,0xfde047);dring(p.x,p.z,.3,1.5,.2,0xf59e0b);
+  foes(p).forEach(t=>{if(done.has(t))return;const dx=t.x-p.x,dz=t.z-p.z;if(Math.hypot(dx,dz)>=1.9)return;done.add(t);
+   hurt(t,D(p)*.9,p,1);const sd=(dx*sz-dz*sx)>=0?1:-1;mv(t,sx*1.6+sz*sd*1.2,sz*1.6-sx*sd*1.2);spStun(t,.7);sparks(t.x,t.z,12,0xef4444);dring(t.x,t.z,.3,1.6,.3,0xef4444)})}});
+ G.sc.push({t:T+.05,fn:()=>{if(G.over||p.dead)return;G.sh=.7;const R=3.6;
+  dring(p.x,p.z,1,R,.45,0xef4444);dring(p.x,p.z,.4,2,.3,0xffffff);rocks(p.x,p.z,14,3.2);spikes(p.x,p.z,8,3);flash(p.x,1,p.z,1.4,0xf59e0b,.3,8);sparks(p.x,p.z,22,0xfde047);
+  foes(p).forEach(t=>{const dx=t.x-p.x,dz=t.z-p.z,d=Math.hypot(dx,dz);if(d>=R||wb(p.x,p.z,t.x,t.z))return;const k=d||1;
+   hurt(t,D(p)*.45,p,1);mv(t,dx/k*2.4,dz/k*2.4);spStun(t,1)})}})}
 function rexLand(p){const R1=4.6,R2=7;G.sh=.8;
  dring(p.x,p.z,1,R1,.45,0xf59e0b);dring(p.x,p.z,.4,2.4,.3,0xffffff);rocks(p.x,p.z,18,4);spikes(p.x,p.z,12,4);
  flash(p.x,1,p.z,1.6,0xf59e0b,.3,10);sparks(p.x,p.z,28,0xfde047);puffs(p.x,p.z,0xd6b98c,0xf59e0b);
@@ -2156,8 +2167,8 @@ function upd(dt){
  supL.visible=sp!=null&&!G.over&&!(p.bu>0)&&!p.f.gh&&!p.f.sant&&!p.f.elf&&!p.f.box;if(supL.visible){supL.position.set(p.x,.06,p.z);supL.rotation.y=sp;supL.scale.z=p.f.jan?5.4:p.f.m?7:p.f.r;supL.scale.x=p.f.jan?4:p.f.vlt||p.f.slam?3.6:p.f.sha?2.2:p.f.mech?2.6:p.f.sand?2.4:p.f.jen?1.8:1}
  {const sv=sp!=null&&!G.over&&!p.dead&&!!(p.f.sant||p.f.elf||p.f.box);supC.visible=supR.visible=sv;if(sv){let tx=p.x+Math.sin(sp)*7,tz=p.z+Math.cos(sp)*7,bd=.6;
   vfoes(p).forEach(e=>{const dx=e.x-p.x,dz=e.z-p.z;let df=Math.atan2(dx,dz)-sp;df=Math.atan2(Math.sin(df),Math.cos(df));if(Math.hypot(dx,dz)<(p.f.elf?11:p.f.r+3)&&Math.abs(df)<bd){bd=Math.abs(df);tx=e.x;tz=e.z}});
-  if(p.f.box){let d=rexD(sa.m);tx=p.x+Math.sin(sp)*d;tz=p.z+Math.cos(sp)*d}
-  tx=Math.max(-A+2,Math.min(A-2,tx));tz=Math.max(-A+2,Math.min(A-2,tz));supC.position.set(tx,.07,tz);supR.position.set(tx,.075,tz);supR.rotation.z=G.t*2;{const k=p.f.elf?1.3/3.1:p.f.box?4.6/3.1:1;if(p.f.elf){const e=elfTgt(p,sp);if(e){supC.position.set(e.x,.07,e.z);supR.position.set(e.x,.075,e.z)}else supC.visible=supR.visible=false}supC.scale.set(k,k,k);supR.scale.set(k,k,k)}}}
+  if(p.f.box){tx=p.x+Math.sin(sp)*10;tz=p.z+Math.cos(sp)*10}
+  tx=Math.max(-A+2,Math.min(A-2,tx));tz=Math.max(-A+2,Math.min(A-2,tz));supC.position.set(tx,.07,tz);supR.position.set(tx,.075,tz);supR.rotation.z=G.t*2;{const k=p.f.elf?1.3/3.1:p.f.box?3.6/3.1:1;if(p.f.elf){const e=elfTgt(p,sp);if(e){supC.position.set(e.x,.07,e.z);supR.position.set(e.x,.075,e.z)}else supC.visible=supR.visible=false}supC.scale.set(k,k,k);supR.scale.set(k,k,k)}}}
  const an=sp!=null?sp:aa;let lkT=null;
  if(an!=null&&!G.over&&!p.dead){lkT=vfoes(p).find(e=>{const dx=e.x-p.x,dz=e.z-p.z,dist=Math.hypot(dx,dz);let df=Math.atan2(dx,dz)-an;df=Math.atan2(Math.sin(df),Math.cos(df));
   return p.f.slam&&sp==null?Math.hypot(e.x-(p.x+Math.sin(an)*2.76*(p.f.r/3.68)),e.z-(p.z+Math.cos(an)*2.76*(p.f.r/3.68)))<2.76*(p.f.r/3.68):p.f.m&&sp==null?(dist<p.f.r+.5&&Math.abs(df)<.9):(dist<(p.f.m?8:p.f.r+1)&&Math.abs(df)<.4)})}
@@ -2501,13 +2512,13 @@ function burrowUpd(o,dt){
  const t=foes(o).find(f=>!f.dead&&!(f.bu>0)&&!(f.jy>1)&&Math.hypot(f.x-o.x,f.z-o.z)<1.5&&!wb(o.x,o.z,f.x,f.z));
  if(t)emerge(o,t);else if(o.bu<=0)emerge(o,null)}
 const D=o=>(o.bd||o.f.dmg)*(o.um||1)*(o.ai&&!o.smart?.85:1)*(1+.2*(o.ju||0))*(o.gdb>0?1+(o.gdm||.5):1);
-const ultOk=(b,d)=>b.f.box?d>2.5&&d<7:b.f.jan?d<6:b.f.gh?d<9:b.f.scor?d>4&&d<12:b.f.jen?d>3&&d<14:b.f.elf?d>3&&d<10:b.f.slam?d>3&&d<7:b.f.m?d>3&&d<8:b.f.vlt?d>4&&d<11:b.f.nin?d>3&&d<10:d<9;
+const ultOk=(b,d)=>b.f.box?d>2.5&&d<9:b.f.jan?d<6:b.f.gh?d<9:b.f.scor?d>4&&d<12:b.f.jen?d>3&&d<14:b.f.elf?d>3&&d<10:b.f.slam?d>3&&d<7:b.f.m?d>3&&d<8:b.f.vlt?d>4&&d<11:b.f.nin?d>3&&d<10:d<9;
 function motion(o,dt){
  if(o.jp){const j=o.jp;j.t+=dt;const u=Math.min(1,j.t/j.d);o.x=j.sx+(j.tx-j.sx)*u;o.z=j.sz+(j.tz-j.sz)*u;o.jy=Math.sin(Math.PI*u)*2.4;if(u>=1){o.jp=null;o.jy=0;o.ds=0;land(o)}return 1}
  if(o.ds>0){o.ds-=dt;mv(o,o.dvx*dt,o.dvz*dt);o.mp=1;if(!o.dh){const t=foes(o).find(e=>Math.hypot(e.x-o.x,e.z-o.z)<1.5&&!wb(o.x,o.z,e.x,e.z));if(t){o.dh=1;swing(o,o.face);hurt(t,D(o)*1.8,o,1)}}return 1}
  return 0}
 function ult(o,a){const aa=o===G.p?assist(a):a;o.rv=1.1;o.face=aa;spUlt(o);
- if(o.f.gh)ghostCast(o);else if(o.f.slam)leap(o,aa);else if(o.f.box){leap(o,aa,o===G.p&&sa.on&&sa.dr&&sa.m>.25?rexD(sa.m):null);o.inv=Math.max(o.inv||0,.6)}else if(o.f.elf)elfRush(o,aa);else if(o.f.m){o.ds=.18;o.dh=0;o.dvx=Math.sin(aa)*38;o.dvz=Math.cos(aa)*38}
+ if(o.f.gh)ghostCast(o);else if(o.f.slam)leap(o,aa);else if(o.f.box){rexDash(o,aa)}else if(o.f.elf)elfRush(o,aa);else if(o.f.m){o.ds=.18;o.dh=0;o.dvx=Math.sin(aa)*38;o.dvz=Math.cos(aa)*38}
  else if(o.f.vlt)storm(o,aa);else if(o.f.nin)blink(o,aa);else if(o.f.sha)totem(o,aa);else if(o.f.mech)orbital(o,aa);else if(o.f.sand)sandstorm(o,aa);else if(o.f.bum)molotov(o,aa);else if(o.f.jan)mopSmash(o,aa);else if(o.f.scor)burrow(o,aa);else if(o.f.boy)eagleCast(o,aa);else if(o.f.sant)treeDrop(o,aa);else if(o.f.jen)jenStorm(o,aa);else[-.25,0,.25].forEach(s=>fire(o,aa+s,D(o)*1.5))}
 function doSup(a){if(!G||G.p.dead||G.ch<1||G.over||G.cd>0||G.p.ds>0||G.p.bu>0)return;G.ch=0;ev('ult',1);ult(G.p,a);hud()}
 
@@ -2599,7 +2610,71 @@ $('fq').oninput=renderFr;
 document.querySelector('[data-m="Друзья"]').onclick=()=>openFr(null);
 rs();
 // Состояние игрока и магазин
-var ST={coins:250,gems:30,pp:0,owned:[0],claim:-1,cclaim:-1,used:[],bpx:0,bpp:0,bf:[],bq:[],dq:null,sq:[],sw:null,w0:0,club:null,nick:'',last:'',tro:0,ft:null,fm:[],mp:null};
+/* ===== Защита состояния от консоли/сторонних скриптов =====
+   1) ST — Proxy: любая запись (в т.ч. во вложенные массивы/объекты) допускается, только если в стеке вызовов
+      нет кадров консоли, eval, userscript-расширений. Запись из консоли молча игнорируется.
+   2) coins / gems / pp лежат не в открытом виде: значение маскируется случайной солью (меняется при каждой записи)
+      и сверяется с контрольной суммой — правка в памяти (Cheat Engine и т.п.) определяется и приводит к бану.
+   3) Привязка ST к window закрывается от переприсвоения.
+   4) «Валюта из ниоткуда»: увеличение coins/gems/pp допустимо только внутри легальных источников
+      (кейс, пасс, слава, ранг, событие/адвент, промокод, покупка гемов→монеты, выплата рынка, мини-игра).
+      Любой рост вне источника — откат + бан (ST.ban, причина ST.bw). */
+var ST=(function(init){
+ var _E=Error,_own=null,_warned=0,_wm=new WeakMap(),_um=new WeakMap(),_win=0,_boot=1;
+ function _frames(){
+  var s='',pl,lim;
+  try{pl=_E.prepareStackTrace;lim=_E.stackTraceLimit;_E.prepareStackTrace=undefined;_E.stackTraceLimit=300;s=new _E().stack||''}catch(e){}
+  try{_E.prepareStackTrace=pl;_E.stackTraceLimit=lim}catch(e){}
+  return String(s).split('\n')}
+ function _loc(l){var m=/(?:\(|@|\s)([^\s()@]+?):\d+:\d+\)?\s*$/.exec(l);return m?m[1]:null}
+ /* калибровка: узнаём, как выглядит адрес собственного скрипта страницы в стеке */
+ (function(){var f=_frames();for(var i=1;i<f.length;i++){var u=_loc(f[i]);if(u&&!/^<anonymous>$|^VM\d+$|extension/i.test(u)){_own=u;return}}})();
+ var BAD=/<anonymous>:\d|\bVM\d+:|debugger eval|eval code|\beval at\b|\beval\b\s*\(|> eval|evaluateWithScopeExtension|(?:chrome|moz|safari-web|safari)-extension:|userscript|tampermonkey|greasemonkey|javascript:/i;
+ function _ok(){
+  if(!_own)return true;                       /* не смогли откалиброваться — не рискуем сломать игру */
+  var f=_frames();
+  for(var i=1;i<f.length;i++){
+   var l=f[i];if(!l)continue;
+   if(BAD.test(l))return false;
+   if(l.indexOf(_own)<0&&/(^|\s)global code@\s*$|^@\s*$/.test(l.trim()))return false;
+  }
+  return true}
+ function _deny(){if(!_warned++){try{console.warn('Изменение данных игры из консоли заблокировано')}catch(e){}}return true}
+ /* ---- маскированные значения валют ---- */
+ var _tamper=0;
+ function _slot(v0){
+  var enc=0,salt=0,ks=0,chk=0;
+  function put(v){v=+v;if(!isFinite(v))v=0;salt=(Math.random()*1048576)|0;ks=(Math.random()*1048576)|0;enc=v+salt;chk=(Math.floor(enc)*131+ks*7+salt)%1000003}
+  function get(){if((Math.floor(enc)*131+ks*7+salt)%1000003!==chk){_tamper=1;return 0}return enc-salt}
+  put(v0);return{get:get,put:put}}
+ var CUR=['coins','gems','pp'],slots={};
+ CUR.forEach(function(k){slots[k]=_slot(init[k]);delete init[k];
+  Object.defineProperty(init,k,{enumerable:true,configurable:true,get:function(){var v=slots[k].get();if(_tamper){_tamper=0;slots.coins.put(0);slots.gems.put(0);slots.pp.put(0);init.ban=1;init.bw='mem';return 0}return v},set:function(v){slots[k].put(v)}})});
+ function unw(v){return(v&&typeof v==='object'&&_um.has(v))?_um.get(v):v}
+ function plain(o){if(!o||typeof o!=='object')return false;if(Array.isArray(o))return true;var p=Object.getPrototypeOf(o);return p===null||Object.getPrototypeOf(p)===null}
+ function wrap(o){
+  if(_wm.has(o))return _wm.get(o);
+  var p=new Proxy(o,{
+   get:function(t,k,r){var v=Reflect.get(t,k,t);return plain(v)?wrap(v):v},
+   set:function(t,k,v){if(!_ok())return _deny();
+    if(t===init&&(k==='coins'||k==='gems'||k==='pp')&&!_win&&!_boot){var nv=+v;if(isFinite(nv)&&nv>t[k]){init.ban=1;init.bw='nowhere';try{console.warn('Валюта из ниоткуда: рост '+k+' вне легального источника отклонён')}catch(e){}return true}}
+    return Reflect.set(t,k,unw(v),t)},
+   deleteProperty:function(t,k){if(!_ok())return _deny();return Reflect.deleteProperty(t,k)},
+   defineProperty:function(t,k,d){if(!_ok())return _deny();if(d&&'value' in d)d.value=unw(d.value);return Reflect.defineProperty(t,k,d)},
+   setPrototypeOf:function(){return _deny()},
+   preventExtensions:function(){return _deny()}
+  });
+  _wm.set(o,p);_um.set(p,o);return p}
+ var P=wrap(init);
+ /* __cr(fn) — оборачивает легальный источник валюты: внутри вызова рост coins/gems/pp разрешён.
+    Окно открывается только если в стеке нет консоли/eval/расширений. */
+ var CR=function(fn){return function(){var ok=_ok();if(ok)_win++;try{return fn.apply(this,arguments)}finally{if(ok)_win--}}};
+ try{Object.defineProperty(window,'__cr',{value:CR,writable:false,configurable:false})}catch(e){}
+ /* загрузка страницы (миграции, чтение сохранения) — окно открыто до события load */
+ try{addEventListener('load',function(){setTimeout(function(){_boot=0},0)})}catch(e){_boot=0}
+ return P
+})({coins:250,gems:30,pp:0,owned:[0],claim:-1,cclaim:-1,used:[],bpx:0,bpp:0,bf:[],bq:[],dq:null,sq:[],sw:null,w0:0,club:null,nick:'',last:'',tro:0,ft:null,fm:[],mp:null});
+try{Object.defineProperty(window,'ST',{value:ST,writable:false,configurable:false,enumerable:true})}catch(e){}
 /* ===== Хранение сохранения: лёгкое обфусцирование + защита от ручной подмены =====
    Важно честно понимать предел этой защиты: игра целиком выполняется в браузере игрока,
    поэтому значения монет/гемов/кубков всегда лежат открытым текстом в оперативной памяти
@@ -2761,7 +2836,7 @@ function spTick(o,dt){const z=stz(o);z.nd+=dt;z.psp=1;if(z.ub>0)z.ub-=dt;const g
 const goldOn=()=>ST.gr>Date.now();
 (function(){const el=document.createElement('div');el.id='grt';document.querySelector('#lobby .ui').appendChild(el)})();
 function goldTick(){const on=goldOn(),lb=$('lobby'),el=$('grt');if(ST.gr&&!on){ST.gr=0;saveS();try{say('Золотая лихорадка закончилась')}catch(e){}}
- lb.classList.toggle('gold',on);el.style.display=on?'block':'none';if(on){const t=Math.ceil((ST.gr-Date.now())/1000);el.textContent='🔥 ЗОЛОТАЯ ЛИХОРАДКА x2 🏆 '+String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')}}
+ lb.classList.toggle('gold',on);el.style.display=on?'block':'none';if(on){const t=Math.ceil((ST.gr-Date.now())/1000);el.textContent='🔥 x2 КУБКИ 🏆 '+String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')}}
 setInterval(goldTick,1000);goldTick();
 const tmpOn=()=>ST.tmp>Date.now(),has=i=>REL(i)&&(ST.owned.includes(i)||tmpOn()),perm=i=>REL(i)&&ST.owned.includes(i);
 function tmpCheck(){if(!has(sel)){pick(0);if($('fm').classList.contains('on'))drawF()}else if($('fm').classList.contains('on')&&ST._tw&&!tmpOn())drawF();ST._tw=tmpOn()}
@@ -2879,10 +2954,12 @@ CCO=[[51.5,[25,50]],[25,[50,125]],[15,[125,250]],[7,[250,500]],[1.5,[2533,2533]]
 CGM=[[50,[2,2]],[25,[4,4]],[15,[5,10]],[7,[10,30]],[3,[30,100]]];
 const rr=l=>{const r=wr(l);return ri(r[0],r[1])};
 var caseBusy=0;
-function casesHTML(){
- const items=[['📦','Обычный кейс'],...BX.map(b=>[b.e,b.n])];
- return items.map(([e,n])=>`<div class="cbox off" style="opacity:.55;filter:grayscale(1);text-align:center"><div class="gift" style="font-size:60px">${e}</div><h3>${n}</h3><p>Покупка и открытие через магазин временно отключены</p><button class="btn gb3" disabled style="background:#4b5563;filter:grayscale(1);opacity:1;cursor:not-allowed">🔒 НЕДОСТУПЕН</button></div>`).join('');
-}
+function casesHTML(){const free=ST.cclaim!=dk();
+ return `<div class="cbox"><div class="gift">${free?'<span class="shk">📦</span>':'📦'}</div><h3>Обычный кейс</h3><p>В каждом кейсе очки прокачки и монеты, плюс 20% шанс на гемы</p>`+
+  (free?`<button class="btn gb2" onclick="openCase(1)">ОТКРЫТЬ БЕСПЛАТНО</button>`:`<div class="cd" id="cd2">${fmt(nextR()-Date.now())}</div><small>Бесплатный кейс обновится в 01:00 по Москве</small>`)+
+  `<button class="btn gb3" onclick="openCase(0)">Открыть за 5 💎</button>
+  <details><summary>Шансы</summary>💪 всегда: 2–5 (40%), 5–15 (25%), 15–30 (15%), 30–50 (10%), 50–100 (7%), 500 (3%)<br>🪙 всегда: 25–50 (51.5%), 50–125 (25%), 125–250 (15%), 250–500 (7%), 2533 (1.5%)<br>💎 шанс 20%: 2 (50%), 4 (25%), 5–10 (15%), 10–30 (7%), 30–100 (3%)</details></div>`+
+  boxesHTML()}
 // Кейсы с бойцами: шанс на каждую редкость считается отдельно
 const BX=[
  {e:'🧰',n:'Маленький кейс',g:15,m:2,gx:1,gc:.3,f:[[1,50],[2,15],[3,5]]},
@@ -2938,7 +3015,7 @@ function openCase(free){if(caseBusy&&$('bo').classList.contains('on'))return;
 // Промокоды
 const PH=s=>{let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0,ch;i<s.length;i++){ch=s.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507);h1^=Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507);h2^=Math.imul(h1^(h1>>>13),3266489909);return(4294967296*(2097151&h2)+(h1>>>0)).toString(36)};
 const PROMO={};
-const PSP={'4o1rg6p0wk':'pp5000','o6w697kcw3':'coins2000'};
+const PSP={'4o1rg6p0wk':'pp5000','o6w697kcw3':'coins2000','x1ksqtsmv6':'x2cup10'};
 function promoHTML(){return `<div class="gift">🎟️</div><h3>Промокод</h3><p>Введи промокод и получи награду</p><input id="pc" autocomplete="off" autocapitalize="characters" maxlength="24" placeholder="ВВЕДИ КОД"><button class="btn gb2" onclick="redeem()">АКТИВИРОВАТЬ</button>`}
 function redeem(){const c=$('pc').value.trim().toUpperCase(),k=PH(c),n=PROMO[k],sp=PSP[k];
  if(!c)return say('Введи промокод');
@@ -2948,6 +3025,7 @@ function redeem(){const c=$('pc').value.trim().toUpperCase(),k=PH(c),n=PROMO[k],
  if(sp=='h1'||sp=='h2'){const h=sp=='h2'?2:1;ST.tmp=Date.now()+h*3600000;ST._tw=1;saveS();$('pc').value='';return say('Все бойцы открыты на '+h+' ч ⏳ (кубки на них не дают)')}
  if(sp=='coins2000'){if(ST.used.includes(k))return say('Этот промокод уже использован');ST.coins+=2000;ST.used.push(k);saveS();curU();$('pc').value='';return say('Получено 2000 монет 🪙')}
  if(sp=='pp5000'){if(ST.used.includes(k))return say('Этот промокод уже использован');ST.pp+=5000;ST.used.push(k);saveS();curU();$('pc').value='';return say('Получено 5000 очков силы 💪')}
+ if(sp=='x2cup10'){if(ST.used.includes(k))return say('Этот промокод уже использован');ST.gr=Math.max(ST.gr||0,Date.now())+10*60000;ST.used.push(k);saveS();$('pc').value='';goldTick();return say('⚡ Промокод принят! 10 минут x2 кубки 🏆')}
  if(sp=='gold'){if(ST.used.includes(k))return say('Этот промокод уже использован');ST.gr=Date.now()+15*60000;ST.used.push(k);saveS();$('pc').value='';goldTick();return say('🔥 Золотая лихорадка! 15 минут x2 🏆')}
  if(!n)return say('Неверный промокод ❌');
  if(ST.used.includes(k))return say('Этот промокод уже использован');
@@ -3275,6 +3353,11 @@ function soundHTML(){const v=k=>Math.round((ST[k]==null?.7:ST[k])*100),r=(k,n)=>
  return '<h3 style="margin:14px 0 6px;color:#ffd23f">🔊 Звук</h3>'+r('vm','Общая громкость')+r('va','Атаки и удары')+r('vu','Ульты')+r('vi','Интерфейс и музыкальные сигналы')+`<button class="btn sm2 gq${ST.ldS===0?' g':''}" onclick="togLd()" style="margin-top:8px">Звук загрузки: ${ST.ldS===0?'ВЫКЛ':'ВКЛ'}<small>Мелодия на экране загрузки при запуске игры</small></button>`}
 function togLd(){ST.ldS=ST.ldS===0?1:0;saveS();renderSet()}
 function setVol(k,x){ST[k]=Math.max(0,Math.min(1,x/100));const e=$('vl_'+k);if(e)e.textContent=Math.round(x)+'%';saveS()}
+/* легальные источники валюты: кейсы, пасс, слава, ранг, событие (адвент), промокод, покупка монет за гемы, миграции */
+['giveFree','rkClaim','roll','buyC','giveBox','openCase','redeem','claimBP','claimAll','advOpen','fameGive'].forEach(function(n){try{if(typeof window[n]==='function')window[n]=window.__cr(window[n])}catch(e){}});
+/* таблицы наград и цен — только для чтения (нельзя подменить из консоли, например DUP[5]=1e9 или PACK[2]=[1,1e9]) */
+(function(){function df(o){if(o&&typeof o==='object'&&!Object.isFrozen(o)){Object.freeze(o);Object.getOwnPropertyNames(o).forEach(function(k){df(o[k])})}return o}
+ try{[PPL,CNL,GML,FQ,DUP,PR,PACK,BX,LVC,CPP,CCO].forEach(df)}catch(e){}try{df(CGM)}catch(e){}})();
 </script>
 <script>
 /* выравнивание боковых кнопок лобби по рядам (слева и справа на одном уровне) */
@@ -3594,9 +3677,9 @@ function vCat(c){S.cat=c;S.id=null;S.tok++;var cat=CATS.find(function(x){return 
 /* ---------- Экран 3: предмет и все предложения ---------- */
 function vItem(id){var a=find(id);S.id=id;S.cat=a.t;S.offers=null;S.armed=null;var tk=++S.tok;
  document.getElementById('mkt').textContent=a.e+' '+a.n;
- B().innerHTML=backBtn()+'<div class="mkhero">'+pic(a,1)+'<div><b>'+esc(a.n)+'</b><small>У тебя: '+cnt(id)+' шт.</small></div></div>'+(id==='mask'?'<div class="mke">🎭 Продажа масок на рынке запрещена.</div>':'<button class="btn gb2" id="mksell" style="margin-top:0">💰 ПРОДАТЬ</button>')+'<h3 class="mkh">Предложения на рынке</h3><div id="mkol"><small>Загружаю…</small></div><button class="btn mkre" id="mkrf">🔄 Обновить</button>';
+ B().innerHTML=backBtn()+'<div class="mkhero">'+pic(a,1)+'<div><b>'+esc(a.n)+'</b><small>У тебя: '+cnt(id)+' шт.</small></div></div><button class="btn gb2" id="mksell" style="margin-top:0">💰 ПРОДАТЬ</button><h3 class="mkh">Предложения на рынке</h3><div id="mkol"><small>Загружаю…</small></div><button class="btn mkre" id="mkrf">🔄 Обновить</button>';
  document.getElementById('mkbk').onclick=function(){vCat(a.t)};
- var sellBtn=document.getElementById('mksell');if(sellBtn)sellBtn.onclick=vSell;
+ document.getElementById('mksell').onclick=vSell;
  document.getElementById('mkrf').onclick=function(){vItem(id)};
  var c=cl(),ol=document.getElementById('mkol');
  if(!c){ol.innerHTML='<div class="mke">Подключаюсь к облаку…<br>Подожди пару секунд и нажми «Обновить».</div>';return}
@@ -3636,7 +3719,7 @@ function doCancel(o,done){if(!o||S.busy)return;var c=cl();if(!c)return say('Не
   done&&done()}).catch(function(e){S.busy=0;say(errMsg(e))})}
 
 /* ---------- Экран 4: продать ---------- */
-function vSell(){if(S.id==='mask')return say('🎭 Продажа масок на рынке запрещена.');var a=find(S.id),have=cnt(S.id);S.tok++;
+function vSell(){var a=find(S.id),have=cnt(S.id);S.tok++;
  document.getElementById('mkt').textContent='💰 Продать · '+a.n;
  var low=(S.offers&&S.offers.length)?S.offers[0].price:0;
  B().innerHTML=backBtn()+'<div class="mkhero">'+pic(a,1)+'<div><b>'+esc(a.n)+'</b><small>У тебя: '+have+' шт.</small></div></div>'+
@@ -3648,7 +3731,7 @@ function vSell(){if(S.id==='mask')return say('🎭 Продажа масок н�
   else if(p>MAXP)bx.innerHTML='<small>Максимальная цена — '+MAXP+' 💎</small>';
   else bx.innerHTML='<div class="mkl"><span>Цена на рынке</span><b>💎 '+p+'</b></div><div class="mkl"><span>Комиссия рынка 10%</span><b>−'+fee(p)+' 💎</b></div><div class="mkl tot"><span>Ты получишь</span><b>💎 '+net(p)+'</b></div>'}
  inp.oninput=pv;pv();
- document.getElementById('mkgo').onclick=function(){var p=parseInt(inp.value,10),id=S.id;if(id==='mask')return say('🎭 Продажа масок на рынке запрещена.');
+ document.getElementById('mkgo').onclick=function(){var p=parseInt(inp.value,10),id=S.id;
   if(!(p>=MINP))return say('Минимальная цена — '+MINP+' 💎');if(p>MAXP)return say('Слишком дорого, максимум '+MAXP+' 💎');
   if(S.busy||cnt(id)<1)return;var c=cl();if(!c)return say('Нет связи с облаком, подожди пару секунд');
   S.busy=1;give(id,-1);
@@ -3671,7 +3754,7 @@ function sync(){var c=cl();if(!c)return Promise.reject({code:'nocloud'});
   return Promise.all(sold.map(function(o){var ref=c.db.collection('market').doc(o.id);
    return c.db.runTransaction(function(tx){return tx.get(ref).then(function(sn){if(!sn.exists||sn.data().st!=='s')return 0;tx.delete(ref);return 1})}).then(function(ok){return ok?o:null}).catch(function(){return null})})).then(function(res){
    var got=res.filter(Boolean);
-   if(got.length){var sum=0;got.forEach(function(o){sum+=net(o.price)});ST.gems+=sum;saveS();try{curU()}catch(e){}
+   if(got.length){var sum=0;got.forEach(function(o){sum+=net(o.price)});window.__cr(function(){ST.gems+=sum})();saveS();try{curU()}catch(e){}
     var g=document.getElementById('mkgm');if(g)g.textContent='💎 '+ST.gems;
     say('💰 Продано: '+got.length+' шт. · +'+sum+' 💎')}
    return{active:act,claimed:got.length}})})}
@@ -3837,7 +3920,7 @@ $g('ugspin').onclick=function(){
  rot=rot-(rot%360)+360*6+target;
  $g('ugp').style.transform='rotate('+rot+'deg)';
  setTimeout(function(){
-  if(win){ST[key]+=pay;saveS();curU();$g('ugres').textContent='🎉 Победа! +'+(pay-st)+' '+r.e;say('+'+pay+' '+r.e)}
+  if(win){window.__cr(function(){ST[key]+=pay})();saveS();curU();$g('ugres').textContent='🎉 Победа! +'+(pay-st)+' '+r.e;say('+'+pay+' '+r.e)}
   else{$g('ugres').textContent='💥 Не повезло: −'+st+' '+r.e}
   busy=0;$g('ugspin').disabled=false;$g('ugch').disabled=false;
   if(stake()>bal())setStake(bal());upd();
@@ -4022,7 +4105,7 @@ setTimeout(function(){try{if(!G&&!document.querySelector('.modal.on'))evGifts()}
   ST.coins=0;ST.gems=0;ST.pp=0;
   /* 4. все маски (украшения) */
   ST.acc={};ST.ae={};
-  delete ST.ban;
+  delete ST.ban;delete ST.bw;
   try{tsum()}catch(e){}              /* пересчитывает кубки и обновляет резервную копию ST.ft */
   try{if(bad(sel)||!ST.owned.includes(sel))pick(0)}catch(e){}
   try{saveS()}catch(e){}
@@ -4040,7 +4123,7 @@ setTimeout(function(){try{if(!G&&!document.querySelector('.modal.on'))evGifts()}
    'Все мои маски будут забраны'];
   o.innerHTML='<div style="font-size:64px">🚫</div>'+
    '<h1 style="font-size:clamp(22px,6.5vw,38px);color:#ff4d5e;margin:6px 0">АККАУНТ ЗАБЛОКИРОВАН</h1>'+
-   '<p style="max-width:440px;margin:0 0 6px;opacity:.95">Бан за жульничество: баланс валюты больше 999 000.<br><span style="opacity:.8;font-size:14px">🪙 '+fmt(ST.coins)+' · 💎 '+fmt(ST.gems)+' · 💪 '+fmt(ST.pp)+'</span></p>'+
+   '<p style="max-width:440px;margin:0 0 6px;opacity:.95">Бан за жульничество: '+(ST.bw==='nowhere'?'обнаружена валюта, полученная из ниоткуда (не из кейса, пасса, славы, ранга или события).':ST.bw==='mem'?'обнаружена правка значений в памяти.':'баланс валюты больше 999 000.')+'<br><span style="opacity:.8;font-size:14px">🪙 '+fmt(ST.coins)+' · 💎 '+fmt(ST.gems)+' · 💪 '+fmt(ST.pp)+'</span></p>'+
    '<p style="max-width:440px;margin:6px 0 10px;color:#ffd23f">Чтобы разблокировать аккаунт, примите ВСЕ пункты:</p>'+
    '<div id="banpts" style="max-width:440px;text-align:left;display:flex;flex-direction:column;gap:8px;margin-bottom:14px">'+
    pts.map(function(t,i){return '<label style="display:flex;gap:10px;align-items:flex-start;background:rgba(255,255,255,.07);border-radius:12px;padding:10px 12px;cursor:pointer;font-size:14px"><input type="checkbox" data-i="'+i+'" style="width:20px;height:20px;flex:none;margin-top:1px"><span>'+t+'</span></label>'}).join('')+'</div>'+
@@ -4055,9 +4138,64 @@ setTimeout(function(){try{if(!G&&!document.querySelector('.modal.on'))evGifts()}
    try{say('Аккаунт разблокирован. Играй честно! 🥊')}catch(e){}
   };
  }
+ /* ===== Персональное наказание: ники Tukky и test404 =====
+    При заходе: забираются мифические и легендарные бойцы, все скины, все маски и вся валюта,
+    остаётся 2000 монет, 500 очков прокачки, 50 гемов. Применяется один раз (ST.pnA), табличка показывается,
+    пока игрок не нажмёт «Понятно» (ST.pnS). */
+ var PEN={'tukky':{c:2000,p:500,g:50},'test404':{c:2000,p:500,g:50},'kisik':{c:5000,p:2000,g:199}};   /* ник → что остаётся */
+ function penFor(){try{var k=String(ST.nick||'').trim().toLowerCase();return PEN.hasOwnProperty(k)?PEN[k]:null}catch(e){return null}}
+ function pen2(cf){
+  var bad=function(i){return F[i]&&F[i].q>=4&&i!==0};          /* q4 мифический, q5 легендарный */
+  ST.owned=(ST.owned||[]).filter(function(i){return !bad(i)});
+  if(ST.early)ST.early=ST.early.filter(function(i){return !bad(i)});
+  ST.sko={};ST.ska={};ST.skd={};ST.sph={};                      /* все скины */
+  ST.acc={};ST.ae={};                                          /* все маски */
+  window.__cr(function(){ST.coins=cf.c;ST.pp=cf.p;ST.gems=cf.g})(); /* вся валюта → остаток по конфигу */
+  ST.pnA=1;
+  try{tsum()}catch(e){}
+  try{if(bad(sel)||!ST.owned.includes(sel))pick(0)}catch(e){}
+  try{skApply()}catch(e){}
+  try{saveS()}catch(e){}
+  try{curU()}catch(e){}
+  try{rs()}catch(e){}
+ }
+ function show2(cf){
+  if(document.getElementById('banov2'))return;
+  var o=document.createElement('div');o.id='banov2';
+  o.style.cssText='position:fixed;inset:0;z-index:2147483601;background:rgba(20,4,8,.98);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;font-weight:800;overflow:auto;font-family:inherit';
+  o.innerHTML='<div style="font-size:64px">🚫</div>'+
+   '<h1 style="font-size:clamp(22px,6.5vw,38px);color:#ff4d5e;margin:6px 0">ВЫ ИСПОЛЬЗОВАЛИ МОШЕННИЧЕСТВО</h1>'+
+   '<div style="max-width:440px;text-align:left;display:flex;flex-direction:column;gap:8px;margin:10px 0 14px;font-size:15px">'+
+   '<div style="background:rgba(255,255,255,.07);border-radius:12px;padding:10px 12px">❌ Все ваши легендарные и мифические бойцы были забраны</div>'+
+   '<div style="background:rgba(255,255,255,.07);border-radius:12px;padding:10px 12px">❌ Все ваши скины и все маски были забраны</div>'+
+   '<div style="background:rgba(255,255,255,.07);border-radius:12px;padding:10px 12px">❌ Вся ваша валюта была забрана</div></div>'+
+   '<p style="max-width:440px;margin:0 0 14px;color:#ffd23f">Осталось только: 🪙 '+cf.c+' монет · 💪 '+cf.p+' очков прокачки · 💎 '+cf.g+' гемов</p>'+
+   '<button class="btn" id="ban2ok" style="padding:12px 26px;font-size:18px;background:linear-gradient(#ef4444,#b91c1c)">ПОНЯТНО</button>';
+  document.body.appendChild(o);
+  o.querySelector('#ban2ok').onclick=function(){ST.pnS=1;try{saveS()}catch(e){}o.remove()};
+ }
+ /* Владелец: на облачном аккаунте metik баланс гемов = 4500 (один раз).
+    Проверяется не ник (его можно вписать в профиль), а e-mail входа аккаунта в Firebase. */
+ var OWN_MAIL='u'+'metik'.split('').map(function(c){return ('0'+c.charCodeAt(0).toString(16)).slice(-2)}).join('')+'@players.game';
+ function chkOwner(){
+  try{
+   var u=window.CL&&CL.user;
+   if(!u||u.isAnonymous||!CL.ready||u.email!==OWN_MAIL||ST.og4500)return;
+   window.__cr(function(){ST.gems=4500})();
+   ST.og4500=1;
+   try{saveS()}catch(e){}try{curU()}catch(e){}
+   try{say('💎 Баланс гемов: 4500')}catch(e){}
+  }catch(e){}
+ }
+ function chk2(){
+  var cf=penFor();if(!cf)return;
+  if(!ST.pnA)pen2(cf);
+  if(!ST.pnS)show2(cf);
+ }
  function check(){
   try{
    if(typeof ST==='undefined'||typeof F==='undefined')return;
+   if(!ST.ban&&!over()){chk2();chkOwner()}
    if(ST.ban||over()){
     if(!ST.ban){ST.ban=1;try{saveS()}catch(e){}}   /* бан запоминается, даже если потратить валюту */
     show();
