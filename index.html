@@ -3362,6 +3362,7 @@ function setVol(k,x){ST[k]=Math.max(0,Math.min(1,x/100));const e=$('vl_'+k);if(e
 <script>
 /* выравнивание боковых кнопок лобби по рядам (слева и справа на одном уровне) */
 (function(){function eq(){var L=document.querySelectorAll('.side.l .btn'),R=document.querySelectorAll('.side.r .btn');if(!L.length)return;
+ if(matchMedia('(orientation:landscape)').matches){for(var j=0;j<L.length;j++)L[j].style.height='';for(var j=0;j<R.length;j++)R[j].style.height='';return}
  for(var i=0;i<L.length&&i<R.length;i++){L[i].style.height=R[i].style.height='';}
  for(var i=0;i<L.length&&i<R.length;i++){var a=L[i].offsetHeight,b=R[i].offsetHeight;if(!a||!b)return;var h=Math.max(a,b);L[i].style.height=R[i].style.height=h+'px'}}
  addEventListener('resize',eq);addEventListener('orientationchange',function(){setTimeout(eq,300)});addEventListener('load',eq);
@@ -3871,6 +3872,13 @@ setInterval(function(){try{var g=document.getElementById('game');if(g&&getComput
 #ugspin:disabled{filter:grayscale(.6);opacity:.7}
 #ugres{min-height:22px;margin-top:6px;font-size:16px;font-weight:900;color:#fde047}
 @media (max-height:520px) and (orientation:landscape){#ugm .box{display:grid;grid-template-columns:42% minmax(0,1fr);column-gap:12px;width:min(96vw,640px);padding:10px;text-align:left}#ugm .fh{grid-column:1/3;margin-bottom:4px}#ugm .ugw{grid-column:1;grid-row:2/9;width:100%;max-width:190px;margin:0 auto}#ugm .ugt,#ugm .ugr,#ugm #ugch,#ugm .ugs,#ugm #ugspin,#ugm #ugres{grid-column:2}#ugspin{padding:9px;font-size:16px}#ugm .box>*{min-width:0}#ugm .ugs input{width:0}}
+
+/* горизонтальный режим: левые кнопки тянутся до низа экрана, крупнее, больше места между ними */
+@media (orientation:landscape){
+ .side.l{top:max(58px,calc(env(safe-area-inset-top,0px) + 50px));bottom:max(12px,env(safe-area-inset-bottom,0px));gap:clamp(10px,3.2vh,22px);justify-content:space-between}
+ .side.l .btn{flex:1 1 0;min-height:0;height:auto!important;width:clamp(104px,15vw,150px);margin-top:0!important;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:clamp(11px,3vh,16px);line-height:1.1;padding:2px 4px}
+ .side.l .btn i{font-size:clamp(20px,6.5vh,38px);margin-bottom:2px}
+}
 </style>
 <script>
 (function(){
