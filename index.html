@@ -2045,6 +2045,13 @@ const aimNW=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.03,20,1,false,-.2,.4)
 aimL.scale.x=2;const aimC=new THREE.Mesh(new THREE.CircleGeometry(2.3,32),new THREE.MeshBasicMaterial({color:0xfde047,transparent:true,opacity:.35}));aimC.rotation.x=-Math.PI/2;aimC.scale.set(1.15,1.15,1.15);aimC.visible=false;GS.add(aimC);
 const supC=new THREE.Mesh(new THREE.CircleGeometry(3.1,40),new THREE.MeshBasicMaterial({color:0xef4444,transparent:true,opacity:.3})),supR=new THREE.Mesh(new THREE.RingGeometry(2.75,3.1,40),new THREE.MeshBasicMaterial({color:0x22c55e,transparent:true,opacity:.85,side:THREE.DoubleSide}));
 [supC,supR].forEach(m=>{m.rotation.x=-Math.PI/2;m.visible=false;GS.add(m)});
+const rexL=new THREE.Mesh(sg,new THREE.MeshBasicMaterial({color:0xfde047,transparent:true,opacity:.35}));rexL.visible=false;GS.add(rexL);
+/* предсказание полёта перчатки Рекса: та же логика, что в rexGloveUpd (враг в радиусе 1.5, стена, край арены, дальность REX_R) */
+function rexAim(p,a){const sx=Math.sin(a),sz=Math.cos(a),fs=vfoes(p);let x=p.x+sx*1.2,z=p.z+sz*1.2,hit=0,s=1.2;
+ while(s<REX_R){s=Math.min(REX_R,s+.25);const nx=p.x+sx*s,nz=p.z+sz*s;
+  const t=fs.find(q=>Math.hypot(q.x-nx,q.z-nz)<1.5);if(t){x=t.x;z=t.z;hit=1;break}
+  if(Math.abs(nx)>A-.7||Math.abs(nz)>A-.7||wb(x,z,nx,nz))break;x=nx;z=nz}
+ return{x,z,hit}}
 let G=null;const keys={},joy={x:0,y:0},aim={on:0,x:0,y:0,m:0},sa={on:0,x:0,y:0,m:0},mo={x:0,y:0,on:0,d:0};
 function rig(b){const g=b.g,lg={};[-1,1].forEach(k=>{const q=new THREE.Group();q.position.set(k*.33,1.3,0);g.add(q);lg[k]=q});
  g.children.slice().forEach(m=>{if(m.isMesh&&Math.abs(m.position.x)>.2&&m.position.y<1.3){const q=lg[m.position.x<0?-1:1];g.remove(m);m.position.x-=q.position.x;m.position.y-=1.3;q.add(m)}});
@@ -2092,7 +2099,7 @@ function chestUpd(dt){const p=G.p;G.et+=dt;if(!G.esp&&G.et>=EVC_T){G.esp=1;dropC
   if(g.l&&!p.dead&&Math.hypot(p.x-g.x,p.z-g.z)<1.8){rm(g.m);G.ec.splice(i,1);ST.evc=(ST.evc||0)+1;G.ecn++;saveS();sparks(g.x,g.z,18,0xfde047);dring(g.x,g.z,.3,2.6,.4,0xffffff);try{SFX.ui('evk')}catch(e){}try{say('+1 🎁 сундук · откроешь в лобби')}catch(e){}}}
  chestHud()}
 function clean(){if(G){(G.ec||[]).forEach(q=>rm(q.m));{const c=document.getElementById('chc');if(c)c.style.display='none'}(G.gf||[]).forEach(q=>rm(q.m));G.all.forEach(o=>{if(o.bm){rm(o.bm);o.bm=null}GS.remove(o.g);o.tg.remove()});G.pr.forEach(q=>rm(q.m));G.fx.forEach(x=>rm(x.m));(G.eg||[]).forEach(e=>rm(e.m));(G.rg||[]).forEach(e=>rm(e.m));G.rg=[]}
- aimL.visible=supL.visible=aimW.visible=aimC.visible=tgR.visible=aimNW.visible=false;supC.visible=supR.visible=false;aimN.forEach(m=>m.visible=false);$('arrow').style.display='none'}
+ aimL.visible=supL.visible=aimW.visible=aimC.visible=tgR.visible=aimNW.visible=false;supC.visible=supR.visible=false;rexL.visible=false;aimN.forEach(m=>m.visible=false);$('arrow').style.display='none'}
 const pjs=f=>f.cow?19:f.sand?25:f.mech?22:f.nin?17:f.jen?24:f.bum||f.sant?15:f.jan?14:16;
 function leadA(p,e){const dx=e.x-p.x,dz=e.z-p.z;if(p.f.m)return Math.atan2(dx,dz);const t=Math.min(.55,Math.hypot(dx,dz)/pjs(p.f));return Math.atan2(dx+(e.vx||0)*t,dz+(e.vz||0)*t)}
 const AIM_ASSIST=.85; // сила автонаводки: 0 = выключена, 1 = максимум
@@ -2111,6 +2118,8 @@ function leap(p,a,dd){let d=6;
  let x=p.x,z=p.z;for(let s=.25;s<=d;s+=.25){const nx=p.x+Math.sin(a)*s,nz=p.z+Math.cos(a)*s;
   if(Math.abs(nx)>A-.7||Math.abs(nz)>A-.7||OB.some(o=>Math.abs(nx-o.x)<o.w/2+.7&&Math.abs(nz-o.z)<o.d/2+.7)||WT.some(w=>Math.hypot(nx-w.x,nz-w.z)<w.r+.7))break;x=nx;z=nz}
  p.jp={sx:p.x,sz:p.z,tx:x,tz:z,t:0,d:.55};p.ds=9;p.face=a}
+const REX_R=9; /* дальность ульты Рекса: от Рекса до точки приземления перчатки */
+const REX_PICK=.5; /* сколько заряда ульты даёт подбор перчаток пешком (0.5 = 50%) */
 function rexGloveM(c){const g=new THREE.Group(),m=M(c),w=M(0xffffff),gd=M(0xfacc15);
  [-.5,.5].forEach(x=>{const h=new THREE.Group();h.position.x=x;g.add(h);
   const b=new THREE.Mesh(new THREE.SphereGeometry(.5,16,14),m);b.scale.set(1,1.1,1.05);h.add(b);
@@ -2121,7 +2130,7 @@ function rexGloveM(c){const g=new THREE.Group(),m=M(c),w=M(0xffffff),gd=M(0xfacc
 function rexThrow(p,a){p.th=.25;p.face=a;p.gx=1;G.sh=Math.max(G.sh||0,.2);
  const m=rexGloveM(p.f.glove);m.scale.setScalar(1.1);const sx=p.x+Math.sin(a)*1.2,sz=p.z+Math.cos(a)*1.2;m.position.set(sx,1.7,sz);GS.add(m);
  flash(p.x,1.8,p.z,.8,0xfde047,.25,8);dring(p.x,p.z,.5,1.8,.3,0xdc2626);sparks(p.x,p.z,10,0xfde047);
- const e={m,o:p,x:sx,z:sz,a,ph:0,t:0,d:0,hit:new Set()};p.rgE=e;(G.rg=G.rg||[]).push(e)}
+ const e={m,o:p,x:sx,z:sz,a,ph:0,t:0,d:1.2,hit:new Set()};p.rgE=e;(G.rg=G.rg||[]).push(e)}
 function rexPull(p){const e=p.rgE;p.th=.25;p.face=p.face;
  if(!e){p.gx=0;return}
  e.ph=2;e.t=0;e.hit.clear();const r=e.m.getObjectByName('rg');if(r)r.visible=false;
@@ -2138,9 +2147,9 @@ function rexGloveUpd(e,dt){const p=e.o;
    hurt(hitT,Math.round(400*(p.um||1)),p,1);const k=1.6;mv(hitT,Math.sin(e.a)*k,Math.cos(e.a)*k);
    flash(hitT.x,1,hitT.z,1.1,0xfef08a,.2,10);sparks(hitT.x,hitT.z,16,0xfde047);sparks(hitT.x,hitT.z,8,0xdc2626);dring(hitT.x,hitT.z,.4,2.4,.35,0xdc2626);G.sh=Math.max(G.sh||0,.25);
    rexGloveLand(e);return 0}
-  if(Math.abs(nx)>A-.7||Math.abs(nz)>A-.7||wb(e.x,e.z,nx,nz)||e.d>=11){rexGloveLand(e);return 0}
-  e.x=nx;e.z=nz;e.d+=st;e.m.position.set(e.x,1.7-Math.min(1,e.d/11)*.8,e.z);return 0}
- if(e.ph==1){if(e.t>.4&&Math.hypot(p.x-e.x,p.z-e.z)<1.8){p.gx=0;p.rgE=null;p.rv=1.1;flash(p.x,1.6,p.z,.9,0xfde047,.25,8);dring(p.x,p.z,.4,2,.3,0xfde047);sparks(p.x,p.z,10,0xfde047);return 1}
+  if(Math.abs(nx)>A-.7||Math.abs(nz)>A-.7||wb(e.x,e.z,nx,nz)||e.d>=REX_R){rexGloveLand(e);return 0}
+  e.x=nx;e.z=nz;e.d+=st;e.m.position.set(e.x,1.7-Math.min(1,e.d/REX_R)*.8,e.z);return 0}
+ if(e.ph==1){if(e.t>.4&&Math.hypot(p.x-e.x,p.z-e.z)<1.8){p.gx=0;p.rgE=null;p.rv=1.1;if(p===G.p)G.ch=Math.min(1,G.ch+REX_PICK);else p.uc=Math.min(1,(p.uc||0)+REX_PICK);hud();flash(p.x,1.6,p.z,.9,0xfde047,.25,8);dring(p.x,p.z,.4,2,.3,0xfde047);sparks(p.x,p.z,10,0xfde047);return 1}
   e.m.position.y=.55+Math.sin(G.t*4)*.08;e.m.rotation.y+=dt*1.5;const r=e.m.getObjectByName('rg');if(r){const k=1+Math.sin(G.t*5)*.12;r.scale.set(k,k,k)}return 0}
  const dx=p.x-e.x,dz=p.z-e.z,d=Math.hypot(dx,dz),sp=(24+e.t*40)*dt;
  e.m.rotation.x+=dt*20;e.m.rotation.z+=dt*8;
@@ -2275,10 +2284,13 @@ function upd(dt){
  if(aimL.visible){aimL.position.set(p.x,.05,p.z);aimL.rotation.y=aa;aimL.scale.z=p.f.r}
  if(aimW.visible){const W=p.f.r+.5;aimW.position.set(p.x,.05,p.z);aimW.rotation.y=aa;aimW.scale.set(W,1,W)}
  supL.visible=sp!=null&&!G.over&&!(p.bu>0)&&!p.f.gh&&!p.f.sant&&!p.f.elf&&!p.f.box;if(supL.visible){supL.position.set(p.x,.06,p.z);supL.rotation.y=sp;supL.scale.z=p.f.jan?5.4:p.f.m?7:p.f.r;supL.scale.x=p.f.jan?4:p.f.vlt||p.f.slam?3.6:p.f.sha?2.2:p.f.mech?2.6:p.f.sand?2.4:p.f.jen?1.8:1}
- {const sv=sp!=null&&!G.over&&!p.dead&&!!(p.f.sant||p.f.elf||(p.f.box&&!p.gx));supC.visible=supR.visible=sv;if(sv){let tx=p.x+Math.sin(sp)*7,tz=p.z+Math.cos(sp)*7,bd=.6;
+ {const sv=sp!=null&&!G.over&&!p.dead&&!!(p.f.sant||p.f.elf||(p.f.box&&!p.gx));supC.visible=supR.visible=sv;rexL.visible=false;if(sv){let tx=p.x+Math.sin(sp)*7,tz=p.z+Math.cos(sp)*7,bd=.6;
   vfoes(p).forEach(e=>{const dx=e.x-p.x,dz=e.z-p.z;let df=Math.atan2(dx,dz)-sp;df=Math.atan2(Math.sin(df),Math.cos(df));if(Math.hypot(dx,dz)<(p.f.elf?11:p.f.r+3)&&Math.abs(df)<bd){bd=Math.abs(df);tx=e.x;tz=e.z}});
-  if(p.f.box){tx=p.x+Math.sin(sp)*11;tz=p.z+Math.cos(sp)*11}
-  tx=Math.max(-A+2,Math.min(A-2,tx));tz=Math.max(-A+2,Math.min(A-2,tz));supC.position.set(tx,.07,tz);supR.position.set(tx,.075,tz);supR.rotation.z=G.t*2;{const k=p.f.elf?1.3/3.1:p.f.box?1.5/3.1:1;if(p.f.elf){const e=elfTgt(p,sp);if(e){supC.position.set(e.x,.07,e.z);supR.position.set(e.x,.075,e.z)}else supC.visible=supR.visible=false}supC.scale.set(k,k,k);supR.scale.set(k,k,k)}}}
+  let rh=0,ra=sp;if(p.f.box){ra=assist(sp);const r=rexAim(p,ra);tx=r.x;tz=r.z;rh=r.hit}
+  else{tx=Math.max(-A+2,Math.min(A-2,tx));tz=Math.max(-A+2,Math.min(A-2,tz))}
+  rexL.visible=!!p.f.box;if(p.f.box){rexL.position.set(p.x,.06,p.z);rexL.rotation.y=ra;rexL.scale.set(3,1,Math.max(.1,Math.hypot(tx-p.x,tz-p.z)))}
+  supR.material.color.set(p.f.box&&rh?0xfacc15:0x22c55e);supC.material.color.set(p.f.box&&!rh?0xfde047:0xef4444);
+  supC.position.set(tx,.07,tz);supR.position.set(tx,.075,tz);supR.rotation.z=G.t*2;{const k=p.f.elf?1.3/3.1:p.f.box?1.5/3.1:1;if(p.f.elf){const e=elfTgt(p,sp);if(e){supC.position.set(e.x,.07,e.z);supR.position.set(e.x,.075,e.z)}else supC.visible=supR.visible=false}supC.scale.set(k,k,k);supR.scale.set(k,k,k)}}}
  const an=sp!=null?sp:aa;let lkT=null;
  if(an!=null&&!G.over&&!p.dead){lkT=vfoes(p).find(e=>{const dx=e.x-p.x,dz=e.z-p.z,dist=Math.hypot(dx,dz);let df=Math.atan2(dx,dz)-an;df=Math.atan2(Math.sin(df),Math.cos(df));
   return p.f.slam&&sp==null?Math.hypot(e.x-(p.x+Math.sin(an)*2.76*(p.f.r/3.68)),e.z-(p.z+Math.cos(an)*2.76*(p.f.r/3.68)))<2.76*(p.f.r/3.68):p.f.m&&sp==null?(dist<p.f.r+.5&&Math.abs(df)<.9):(dist<(p.f.m?8:p.f.r+1)&&Math.abs(df)<.4)})}
@@ -2624,7 +2636,7 @@ function burrowUpd(o,dt){
  const t=foes(o).find(f=>!f.dead&&!(f.bu>0)&&!(f.jy>1)&&Math.hypot(f.x-o.x,f.z-o.z)<1.5&&!wb(o.x,o.z,f.x,f.z));
  if(t)emerge(o,t);else if(o.bu<=0)emerge(o,null)}
 const D=o=>(o.bd||o.f.dmg)*(o.um||1)*(o.gx?.9:1)*(o.ai&&!o.smart?.85:1)*(1+.2*(o.ju||0))*(o.gdb>0?1+(o.gdm||.5):1);
-const ultOk=(b,d)=>b.f.box?(b.gx?!!b.rgE&&b.rgE.ph==1&&Math.hypot(b.rgE.x-b.x,b.rgE.z-b.z)>3:d>2.5&&d<11):b.f.jan?d<6:b.f.gh?d<9:b.f.scor?d>4&&d<12:b.f.jen?d>3&&d<14:b.f.elf?d>3&&d<10:b.f.slam?d>3&&d<7:b.f.m?d>3&&d<8:b.f.vlt?d>4&&d<11:b.f.nin?d>3&&d<10:d<9;
+const ultOk=(b,d)=>b.f.box?(b.gx?!!b.rgE&&b.rgE.ph==1&&Math.hypot(b.rgE.x-b.x,b.rgE.z-b.z)>3:d>2.5&&d<REX_R):b.f.jan?d<6:b.f.gh?d<9:b.f.scor?d>4&&d<12:b.f.jen?d>3&&d<14:b.f.elf?d>3&&d<10:b.f.slam?d>3&&d<7:b.f.m?d>3&&d<8:b.f.vlt?d>4&&d<11:b.f.nin?d>3&&d<10:d<9;
 function motion(o,dt){
  if(o.jp){const j=o.jp;j.t+=dt;const u=Math.min(1,j.t/j.d);o.x=j.sx+(j.tx-j.sx)*u;o.z=j.sz+(j.tz-j.sz)*u;o.jy=Math.sin(Math.PI*u)*2.4;if(u>=1){o.jp=null;o.jy=0;o.ds=0;land(o)}return 1}
  if(o.ds>0){o.ds-=dt;mv(o,o.dvx*dt,o.dvz*dt);o.mp=1;if(!o.dh){const t=foes(o).find(e=>Math.hypot(e.x-o.x,e.z-o.z)<1.5&&!wb(o.x,o.z,e.x,e.z));if(t){o.dh=1;swing(o,o.face);hurt(t,D(o)*1.8,o,1)}}return 1}
@@ -2693,7 +2705,8 @@ function rs(){const n=TS[cur]-1;
 const HT=[3.3,3.7,4.1,3.5,3,3.6,3.4,3.9];
 function ftl(){let pw;const e=$('ftl'),tt=(window.ST&&ST.ft&&ST.ft[sel])||0,rk_=rkOf(sel);pw=1;try{pw=lvl(sel)}catch(e){}const h='<div class="lbP"><em>СИЛА</em> <b>'+pw+'</b>'+(function(){try{return spStarOn(sel)?' <i class="lbS">⭐</i>':''}catch(e){return ''}})()+'</div><div class="lbRow"><span class="lbT"><i>🏆</i><b>'+tt+'</b></span><span class="lbR '+rkT(rk_)+'"><em>РАНГ</em><b>'+rk_+'</b><u>›</u></span></div>';if(e._h!==h){e._h=h;e.innerHTML=h}
  const v=new THREE.Vector3(0,(F[sel].sant?3:F[sel].elf?4.1:HT[sel]||3.6)+.35+L.g.position.y,0).project(C),px=(v.x*.5+.5)*innerWidth,py=(-v.y*.5+.5)*innerHeight;
- e.style.transform=innerHeight<520?`translate(${px}px,${Math.max(50,py-4)}px) translate(-50%,-100%)`:`translate(${px}px,${Math.max(goldOn()?128:95,py)}px) translate(-50%,-100%)`} function lob(t){const w=innerWidth,h=innerHeight,n=TS[cur]-1;
+ e.style.transform=innerHeight<520?`translate(${px}px,${Math.max(50,py-4)}px) translate(-50%,-100%)`:`translate(${px}px,${Math.max(goldOn()?128:95,py)}px) translate(-50%,-100%)`;
+ {const ev=$('evcd');if(ev&&innerHeight>=520){const yb=Math.max(goldOn()?128:95,py),ty=Math.max(44,yb-(e.offsetHeight||62)-6),k=px.toFixed(0)+'|'+ty.toFixed(0);if(ev._k!==k){ev._k=k;ev.style.setProperty('--evx',px.toFixed(0)+'px');ev.style.setProperty('--evy',ty.toFixed(0)+'px')}}}} function lob(t){const w=innerWidth,h=innerHeight,n=TS[cur]-1;
  for(let i=0;i<n;i++){const P=team[i]?pl_(team[i]):null,s=SP[i],q=TM[i];
   if(q){if(q.g.userData.tick)q.g.userData.tick(t);q.g.position.y=s.y+Math.sin(t*3+i)*.05;q.l.rotation.x=-.6+Math.sin(t*3+i)*.12;q.r.rotation.x=-.6-Math.sin(t*3+i)*.12}
   const v=new THREE.Vector3(s.x,s.y+(P?3.4*.85*F[P.f].sc:1.3),s.z).project(C);
@@ -3063,7 +3076,7 @@ setInterval(()=>{if(!$('sm').classList.contains('on')||caseBusy)return;const a=$
 document.querySelector('[data-m="Магазин"]').onclick=openShop;curU();
 // Кейсы
 const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
-const CPP=[[40,[2,5]],[25,[5,15]],[15,[15,30]],[10,[30,50]],[7,[50,100]],[3,[500,500]]],
+const CPP=[[40,[4,10]],[25,[10,30]],[15,[30,60]],[10,[60,100]],[7,[100,200]],[3,[1000,1000]]],
 CCO=[[51.5,[25,50]],[25,[50,125]],[15,[125,250]],[7,[250,500]],[1.5,[2533,2533]]],
 CGM=[[50,[2,2]],[25,[4,4]],[15,[5,10]],[7,[10,30]],[3,[30,100]]];
 const rr=l=>{const r=wr(l);return ri(r[0],r[1])};
@@ -3072,14 +3085,14 @@ function casesHTML(){const free=ST.cclaim!=dk();
  return `<div class="cbox"><div class="gift">${free?'<span class="shk">📦</span>':'📦'}</div><h3>Обычный кейс</h3><p>В каждом кейсе очки прокачки и монеты, плюс 20% шанс на гемы</p>`+
   (free?`<button class="btn gb2" onclick="openCase(1)">ОТКРЫТЬ БЕСПЛАТНО</button>`:`<div class="cd" id="cd2">${fmt(nextR()-Date.now())}</div><small>Бесплатный кейс обновится в 01:00 по Москве</small>`)+
   `<button class="btn gb3" onclick="openCase(0)">Открыть за 5 💎</button>
-  <details><summary>Шансы</summary>💪 всегда: 2–5 (40%), 5–15 (25%), 15–30 (15%), 30–50 (10%), 50–100 (7%), 500 (3%)<br>🪙 всегда: 25–50 (51.5%), 50–125 (25%), 125–250 (15%), 250–500 (7%), 2533 (1.5%)<br>💎 шанс 20%: 2 (50%), 4 (25%), 5–10 (15%), 10–30 (7%), 30–100 (3%)</details></div>`+
+  <details><summary>Шансы</summary>💪 всегда: 4–10 (40%), 10–30 (25%), 30–60 (15%), 60–100 (10%), 100–200 (7%), 1000 (3%)<br>🪙 всегда: 25–50 (51.5%), 50–125 (25%), 125–250 (15%), 250–500 (7%), 2533 (1.5%)<br>💎 шанс 20%: 2 (50%), 4 (25%), 5–10 (15%), 10–30 (7%), 30–100 (3%)</details></div>`+
   boxesHTML()}
 // Кейсы с бойцами: шанс на каждую редкость считается отдельно
 const BX=[
- {e:'🧰',n:'Маленький кейс',g:15,m:2,gx:1,gc:.3,f:[[1,50],[2,15],[3,5]]},
- {e:'🧳',n:'Средний кейс',g:40,m:3,gx:2,gc:.4,f:[[1,70],[2,30],[3,10],[4,1]]},
- {e:'🗄️',n:'Большой кейс',g:100,m:5,gx:3,gc:.5,f:[[1,80],[2,40],[3,20],[4,5],[5,.5]]},
- {e:'🎰',n:'Мега кейс',g:250,m:8,gx:5,gc:.7,f:[[1,95],[2,50],[3,25],[4,8],[5,2]]}];
+ {e:'🧰',n:'Маленький кейс',g:15,m:1,gx:1,gc:.2,f:[[1,50],[2,15],[3,5]]},
+ {e:'🧳',n:'Средний кейс',g:40,m:1,gx:1,gc:.2,f:[[1,70],[2,30],[3,10],[4,1]]},
+ {e:'🗄️',n:'Большой кейс',g:100,m:2,gx:2,gc:.4,f:[[1,80],[2,40],[3,20],[4,5],[5,.5]]},
+ {e:'🎰',n:'Мега кейс',g:250,m:2,gx:2,gc:.4,f:[[1,95],[2,50],[3,25],[4,8],[5,2]]}];
 function boxesHTML(){return BX.map((b,i)=>{
  const fl=b.f.map(([q,c])=>`<span style="color:${RAR[q].c}">${RAR[q].k}</span> (${F.filter((f,k)=>f.q==q&&dropOk(k)).map(f=>f.n).join(', ')}): ${c}%`).join('<br>');
  return `<div class="cbox"><div class="gift" style="font-size:60px">${b.e}</div><h3>${b.n}</h3><p>Очки прокачки и монеты всегда, ${Math.round(b.gc*100)}% шанс на гемы, плюс шанс на бойцов</p><button class="btn gb3" onclick="openBox(${i})">Открыть за ${b.g} 💎</button>
@@ -3258,7 +3271,7 @@ if(!Array.isArray(ST.adv))ST.adv=[];if(ST.advc==null)ST.advc=-1;
 const ADV_N=32,advUT=d=>Date.UTC(2026,11,1+d,10,0,0)/* 13:00 МСК = 10:00 UTC */,advCyc=()=>Math.floor((Date.now()-36000000)/86400000);
 const advNext=()=>{const n=Date.now();for(let d=0;d<ADV_N;d++)if(!ST.adv.includes(d)&&advUT(d)<=n)return d;return -1};
 const advLabel=d=>d==31?'1 янв':(d+1)+' дек',ADV_ACC={9:{id:'santahat',e:'🎅',n:'Новогодняя шапка'},19:{id:'xsocks',e:'🧦',n:'Новогодние носки'}};
-function advBox(d){const k=d==31||d==24||d==30?3:(d+1)%7==0?2:(d+1)%2==0?1:0,b=Object.assign({},BX[k],{e:d==31?'🎄':'🎁',n:d==31?'Главный новогодний подарок':'Новогодняя коробочка'});if(d==31){b.gc=1;b.gx=8;b.f=[]}return b}
+function advBox(d){const k=d==31||d==24||d==30?3:(d+1)%7==0?2:(d+1)%2==0?1:0,b=Object.assign({},BX[k],{e:d==31?'🎄':'🎁',n:d==31?'Главный новогодний подарок':'Новогодняя коробочка'});if(d==31){b.gc=1;b.gx=8;b.m=8;b.f=[]}return b}
 function advDot(){try{const e=$('advdot');if(e)e.style.display=ST.advc!==advCyc()&&advNext()>=0?'block':'none'}catch(e){}}
 function advLeft(){const n=Date.now();let t;if(ST.advc===advCyc())t=(advCyc()+1)*86400000+36000000;else if(advNext()>=0)return null;else{const d=[...Array(ADV_N).keys()].find(d=>advUT(d)>n);if(d==null)return undefined;t=advUT(d)}const s=Math.max(0,Math.ceil((t-n)/1000)),p=v=>String(v).padStart(2,'0');return p(Math.floor(s/3600))+':'+p(Math.floor(s%3600/60))+':'+p(s%60)}
 function renderAdv(){const nx=advNext(),done=ST.advc===advCyc(),lf=advLeft();
@@ -4230,7 +4243,7 @@ body.xfl.ing .ex{right:max(26px,env(safe-area-inset-right))}
 /* таймер до эвента — в правом нижнем углу лобби */
 #evcd,#evcd.fin{left:auto;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));transform:none;font-size:12px;padding:5px 12px}
 @media (max-height:520px){#evcd,#evcd.fin{bottom:max(6px,env(safe-area-inset-bottom));font-size:11px;padding:4px 10px}}
-@media (orientation:portrait){#evcd,#evcd.fin{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 118px)}}
+@media (orientation:portrait) and (min-height:521px){#evcd,#evcd.fin{left:0;right:auto;top:0;bottom:auto;font-size:11px;transform:translate(var(--evx,50vw),var(--evy,130px)) translate(-50%,-100%)}}
 #evcd.fin{font-size:14px;padding:7px 18px;background:linear-gradient(90deg,#7c2d12e8,#b45309e8);border-color:#fde047}
 html.inv{filter:invert(1)}
 #chc{position:fixed;top:max(114px,calc(env(safe-area-inset-top) + 106px));left:50%;transform:translateX(-50%);background:#000b;border:2px solid #fde047;border-radius:999px;padding:4px 12px;font-size:13px;font-weight:900;color:#fff;display:none;pointer-events:none;z-index:6;white-space:nowrap;text-shadow:0 2px 0 #000}
