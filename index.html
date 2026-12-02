@@ -698,7 +698,7 @@ document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{document.getElem
 // 3D бойцы, лобби и игра 1 на 1
 const $=id=>document.getElementById(id);
 const F=[
-{n:"Громила Рекс",tr:"Алкаши",d:"Ближний бой · тяжёлый кулак. Ульта «Прыжок-удар» — Рекс подпрыгивает и обрушивается кулаками в землю вдали (до 9): тяни стик дальше — прыгнет дальше. Две ударные волны наносят урон, отбрасывают и оглушают врагов (в центре дольше)",e:"🥊",hp:3200,dmg:557,sp:4.0,m:1,r:2.0,q:0,box:1,body:0x2563eb,skin:0xf5b48a,hair:0x111827,glove:0xdc2626,sc:.85},
+{n:"Громила Рекс",tr:"Алкаши",d:"Ближний бой · тяжёлый кулак. Ульта «Прыжок-удар» — Рекс подпрыгивает вперёд (до 9), падает и бьёт по земле: враги вокруг получают урон",e:"🥊",hp:3200,dmg:557,sp:4.0,m:1,r:2.0,q:0,box:1,body:0x2563eb,skin:0xf5b48a,hair:0x111827,glove:0xdc2626,sc:.85},
 {n:"Рико",tr:"Дикий Запад",d:"Дальний бой · меткий ковбой",e:"🤠",hp:2400,dmg:360,sp:4.5,m:0,r:11,q:1,cow:1,body:0x7c3f1d,skin:0xf5c9a0,hair:0x3b1e0e,glove:0x8a5a2b,sc:.82},
 {n:"Гранит",tr:"Голем",d:"Ближний бой · каменный голем",e:"🗿",hp:4500,dmg:438,sp:3.2,m:1,r:3.68,q:2,slam:1,gran:1,body:0x77808f,skin:0x9ba5b5,hair:0x555d6b,glove:0x555d6b,sc:.85},
 {n:"Тень",tr:"Ниндзя",d:"Дальний бой · ниндзя-убийца",e:"🥷",hp:1200,dmg:576,sp:5.4,m:0,r:9,q:3,nin:1,body:0x6d28d9,skin:0xd6b9a0,hair:0x000000,glove:0x1f2937,sc:.88},
@@ -2047,7 +2047,7 @@ const supC=new THREE.Mesh(new THREE.CircleGeometry(3.1,40),new THREE.MeshBasicMa
 [supC,supR].forEach(m=>{m.rotation.x=-Math.PI/2;m.visible=false;GS.add(m)});
 const rexL=new THREE.Mesh(sg,new THREE.MeshBasicMaterial({color:0xfde047,transparent:true,opacity:.35}));rexL.visible=false;GS.add(rexL);
 /* прицел прыжка Рекса: точка приземления считается так же, как в rexLeap */
-function rexAim(p,a,m){return rexJumpPt(p,a,m)}
+function rexAim(p,a){return rexJumpPt(p,a)}
 let G=null;const keys={},joy={x:0,y:0},aim={on:0,x:0,y:0,m:0},sa={on:0,x:0,y:0,m:0},mo={x:0,y:0,on:0,d:0};
 function rig(b){const g=b.g,lg={};[-1,1].forEach(k=>{const q=new THREE.Group();q.position.set(k*.33,1.3,0);g.add(q);lg[k]=q});
  g.children.slice().forEach(m=>{if(m.isMesh&&Math.abs(m.position.x)>.2&&m.position.y<1.3){const q=lg[m.position.x<0?-1:1];g.remove(m);m.position.x-=q.position.x;m.position.y-=1.3;q.add(m)}});
@@ -2113,26 +2113,20 @@ function leap(p,a,dd){let d=6;
  let x=p.x,z=p.z;for(let s=.25;s<=d;s+=.25){const nx=p.x+Math.sin(a)*s,nz=p.z+Math.cos(a)*s;
   if(Math.abs(nx)>A-.7||Math.abs(nz)>A-.7||OB.some(o=>Math.abs(nx-o.x)<o.w/2+.7&&Math.abs(nz-o.z)<o.d/2+.7)||WT.some(w=>Math.hypot(nx-w.x,nz-w.z)<w.r+.7))break;x=nx;z=nz}
  p.jp={sx:p.x,sz:p.z,tx:x,tz:z,t:0,d:.55};p.ds=9;p.face=a}
-const REX_R=9,REX_MIN=3; /* прыжок Рекса: макс. дальность и мин. дальность при ручном прицеливании */
-/* дальность: потянул стик — от REX_MIN до REX_R по силе оттяжки; тап/бот — на ближайшего врага по линии, иначе на максимум */
-function rexJd(p,a,m){if(m!=null&&m>.25)return REX_MIN+(Math.min(1,m)-.25)/.75*(REX_R-REX_MIN);
- let d=REX_R,bd=1e9;vfoes(p).forEach(e=>{const ex=e.x-p.x,ez=e.z-p.z,dist=Math.hypot(ex,ez);let df=Math.atan2(ex,ez)-a;df=Math.atan2(Math.sin(df),Math.cos(df));if(Math.abs(df)<.4&&dist<=REX_R&&dist<bd){bd=dist;d=Math.max(2.5,dist)}});return d}
-function rexJumpPt(p,a,m){const d=rexJd(p,a,m);let x=p.x,z=p.z;
+const REX_R=9,REX_RAD=4.2; /* ульта Рекса: дальность прыжка и радиус удара */
+function rexJumpPt(p,a){let d=REX_R,bd=1e9;
+ vfoes(p).forEach(e=>{const ex=e.x-p.x,ez=e.z-p.z,dist=Math.hypot(ex,ez);let df=Math.atan2(ex,ez)-a;df=Math.atan2(Math.sin(df),Math.cos(df));if(Math.abs(df)<.4&&dist<=REX_R&&dist<bd){bd=dist;d=Math.max(2.5,dist)}});
+ let x=p.x,z=p.z;
  for(let s=.25;s<=d;s+=.25){const nx=p.x+Math.sin(a)*s,nz=p.z+Math.cos(a)*s;
   if(Math.abs(nx)>A-.7||Math.abs(nz)>A-.7||OB.some(o=>Math.abs(nx-o.x)<o.w/2+.7&&Math.abs(nz-o.z)<o.d/2+.7)||WT.some(w=>Math.hypot(nx-w.x,nz-w.z)<w.r+.7))break;x=nx;z=nz}
  return{x,z,d:Math.hypot(x-p.x,z-p.z)}}
-function rexLeap(p,a,m){const r=rexJumpPt(p,a,m),T=.5+r.d*.035;
- p.jp={sx:p.x,sz:p.z,tx:r.x,tz:r.z,t:0,d:T,h:2.4+r.d*.22};p.ds=9;p.face=a;p.th=.25;G.sh=Math.max(G.sh||0,.2);
- flash(p.x,1,p.z,1.2,0xf59e0b,.25,8);dring(p.x,p.z,.4,2.4,.3,0xf59e0b);puffs(p.x,p.z,0xd6b98c,0xf59e0b);sparks(p.x,p.z,10,0xfde047);
- dring(r.x,r.z,1.2,4.6,T,0xef4444)} /* красное кольцо в точке удара — предупреждение врагам */
-function rexLand(p){const R1=4.6,R2=7;G.sh=.8;
- dring(p.x,p.z,1,R1,.45,0xf59e0b);dring(p.x,p.z,.4,2.4,.3,0xffffff);rocks(p.x,p.z,18,4);spikes(p.x,p.z,12,4);
- flash(p.x,1,p.z,1.6,0xf59e0b,.3,10);sparks(p.x,p.z,28,0xfde047);puffs(p.x,p.z,0xd6b98c,0xf59e0b);
- foes(p).forEach(t=>{const dx=t.x-p.x,dz=t.z-p.z,d=Math.hypot(dx,dz);if(d>=R1||wb(p.x,p.z,t.x,t.z))return;const k=d||1,c=d<2.2;
-  hurt(t,D(p)*.79,p,1);mv(t,dx/k*2.2,dz/k*2.2);spStun(t,c?1.4:.8);sparks(t.x,t.z,12,0xfde047);dring(t.x,t.z,.3,1.6,.3,0xf59e0b)});
- G.sc.push({t:.35,fn:()=>{if(G.over)return;G.sh=Math.max(G.sh||0,.5);dring(p.x,p.z,2,R2,.5,0xef4444);dring(p.x,p.z,1,R2*.6,.35,0xfde047);rocks(p.x,p.z,10,R2*.8);
-  foes(p).forEach(t=>{const dx=t.x-p.x,dz=t.z-p.z,d=Math.hypot(dx,dz);if(d>=R2||d<R1*.6||wb(p.x,p.z,t.x,t.z))return;const k=d||1;
-   hurt(t,D(p)*.47,p,1);mv(t,dx/k*3.2,dz/k*3.2);sparks(t.x,t.z,8,0xef4444)})}})}
+function rexLeap(p,a){const r=rexJumpPt(p,a);
+ p.jp={sx:p.x,sz:p.z,tx:r.x,tz:r.z,t:0,d:.5+r.d*.035,h:2.4+r.d*.22};p.ds=9;p.face=a}
+/* падение: один удар по области */
+function rexLand(p){G.sh=.6;
+ dring(p.x,p.z,1,REX_RAD,.4,0xf59e0b);rocks(p.x,p.z,14,3.5);spikes(p.x,p.z,10,3.5);flash(p.x,1,p.z,1.4,0xf59e0b,.3,10);puffs(p.x,p.z,0xd6b98c,0xf59e0b);
+ foes(p).forEach(t=>{const d=Math.hypot(t.x-p.x,t.z-p.z);if(d>=REX_RAD||wb(p.x,p.z,t.x,t.z))return;
+  hurt(t,D(p)*1.2,p,1);sparks(t.x,t.z,10,0xfde047)})}
 function land(p){if(p.f.box)return rexLand(p);dring(p.x,p.z,1.2,3.2,.45);dring(p.x,p.z,.4,1.6,.3);rocks(p.x,p.z,12,3);spikes(p.x,p.z,9,2.8);G.sh=.5;
  foes(p).forEach(t=>{if(Math.hypot(t.x-p.x,t.z-p.z)<3.2&&!wb(p.x,p.z,t.x,t.z)){hurt(t,D(p)*2.2,p,1);t.sl=2.5}})}
 function shoot(a){const p=G.p;if(!p.dead&&!G.over&&G.cd<=0&&p.cd>0&&p.cd<.32&&!(p.ds>0||p.bu>0||p.wh>0)){G.sbuf={a,t:G.t};return}
@@ -2252,11 +2246,11 @@ function upd(dt){
  supL.visible=sp!=null&&!G.over&&!(p.bu>0)&&!p.f.gh&&!p.f.sant&&!p.f.elf&&!p.f.box;if(supL.visible){supL.position.set(p.x,.06,p.z);supL.rotation.y=sp;supL.scale.z=p.f.jan?5.4:p.f.m?7:p.f.r;supL.scale.x=p.f.jan?4:p.f.vlt||p.f.slam?3.6:p.f.sha?2.2:p.f.mech?2.6:p.f.sand?2.4:p.f.jen?1.8:1}
  {const sv=sp!=null&&!G.over&&!p.dead&&!!(p.f.sant||p.f.elf||p.f.box);supC.visible=supR.visible=sv;rexL.visible=false;if(sv){let tx=p.x+Math.sin(sp)*7,tz=p.z+Math.cos(sp)*7,bd=.6;
   vfoes(p).forEach(e=>{const dx=e.x-p.x,dz=e.z-p.z;let df=Math.atan2(dx,dz)-sp;df=Math.atan2(Math.sin(df),Math.cos(df));if(Math.hypot(dx,dz)<(p.f.elf?11:p.f.r+3)&&Math.abs(df)<bd){bd=Math.abs(df);tx=e.x;tz=e.z}});
-  let rh=0,ra=sp;if(p.f.box){ra=assist(sp);const r=rexAim(p,ra,sa.m);tx=r.x;tz=r.z}
+  let rh=0,ra=sp;if(p.f.box){ra=assist(sp);const r=rexAim(p,ra);tx=r.x;tz=r.z}
   else{tx=Math.max(-A+2,Math.min(A-2,tx));tz=Math.max(-A+2,Math.min(A-2,tz))}
   rexL.visible=!!p.f.box;if(p.f.box){rexL.position.set(p.x,.06,p.z);rexL.rotation.y=ra;rexL.scale.set(1.2,1,Math.max(.1,Math.hypot(tx-p.x,tz-p.z)))}
   supR.material.color.set(p.f.box?0xf59e0b:0x22c55e);supC.material.color.set(0xef4444);
-  supC.position.set(tx,.07,tz);supR.position.set(tx,.075,tz);supR.rotation.z=G.t*2;{const k=p.f.elf?1.3/3.1:p.f.box?4.6/3.1:1;if(p.f.elf){const e=elfTgt(p,sp);if(e){supC.position.set(e.x,.07,e.z);supR.position.set(e.x,.075,e.z)}else supC.visible=supR.visible=false}supC.scale.set(k,k,k);supR.scale.set(k,k,k)}}}
+  supC.position.set(tx,.07,tz);supR.position.set(tx,.075,tz);supR.rotation.z=G.t*2;{const k=p.f.elf?1.3/3.1:p.f.box?REX_RAD/3.1:1;if(p.f.elf){const e=elfTgt(p,sp);if(e){supC.position.set(e.x,.07,e.z);supR.position.set(e.x,.075,e.z)}else supC.visible=supR.visible=false}supC.scale.set(k,k,k);supR.scale.set(k,k,k)}}}
  const an=sp!=null?sp:aa;let lkT=null;
  if(an!=null&&!G.over&&!p.dead){lkT=vfoes(p).find(e=>{const dx=e.x-p.x,dz=e.z-p.z,dist=Math.hypot(dx,dz);let df=Math.atan2(dx,dz)-an;df=Math.atan2(Math.sin(df),Math.cos(df));
   return p.f.slam&&sp==null?Math.hypot(e.x-(p.x+Math.sin(an)*2.76*(p.f.r/3.68)),e.z-(p.z+Math.cos(an)*2.76*(p.f.r/3.68)))<2.76*(p.f.r/3.68):p.f.m&&sp==null?(dist<p.f.r+.5&&Math.abs(df)<.9):(dist<(p.f.m?8:p.f.r+1)&&Math.abs(df)<.4)})}
@@ -2607,7 +2601,7 @@ function motion(o,dt){
  if(o.ds>0){o.ds-=dt;mv(o,o.dvx*dt,o.dvz*dt);o.mp=1;if(!o.dh){const t=foes(o).find(e=>Math.hypot(e.x-o.x,e.z-o.z)<1.5&&!wb(o.x,o.z,e.x,e.z));if(t){o.dh=1;swing(o,o.face);hurt(t,D(o)*1.8,o,1)}}return 1}
  return 0}
 function ult(o,a){const aa=o===G.p?assist(a):a;o.rv=1.1;o.face=aa;spUlt(o);
- if(o.f.gh)ghostCast(o);else if(o.f.slam)leap(o,aa);else if(o.f.box){rexLeap(o,aa,o===G.p?sa.m:0)}else if(o.f.elf)elfRush(o,aa);else if(o.f.m){o.ds=.18;o.dh=0;o.dvx=Math.sin(aa)*38;o.dvz=Math.cos(aa)*38}
+ if(o.f.gh)ghostCast(o);else if(o.f.slam)leap(o,aa);else if(o.f.box){rexLeap(o,aa)}else if(o.f.elf)elfRush(o,aa);else if(o.f.m){o.ds=.18;o.dh=0;o.dvx=Math.sin(aa)*38;o.dvz=Math.cos(aa)*38}
  else if(o.f.vlt)storm(o,aa);else if(o.f.nin)blink(o,aa);else if(o.f.sha)totem(o,aa);else if(o.f.mech)orbital(o,aa);else if(o.f.sand)sandstorm(o,aa);else if(o.f.bum)molotov(o,aa);else if(o.f.jan)mopSmash(o,aa);else if(o.f.scor)burrow(o,aa);else if(o.f.boy)eagleCast(o,aa);else if(o.f.sant)treeDrop(o,aa);else if(o.f.jen)jenStorm(o,aa);else[-.25,0,.25].forEach(s=>fire(o,aa+s,D(o)*1.5))}
 function doSup(a){if(!G||G.p.dead||G.ch<1||G.over||G.cd>0||G.p.ds>0||G.p.bu>0)return;G.ch=0;ev('ult',1);ult(G.p,a);hud()}
 
