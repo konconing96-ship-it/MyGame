@@ -1912,7 +1912,7 @@ function addAcc(r,f,id){if(id==='santahat')return addHat(r,f);if(id==='xsocks')r
  (H.p=='body'&&r.g.children[0]?r.g.children[0]:r.g).add(m);return r}
 // Лобби
 var GFX={sh:0,fx:1,deco:1,tex:256,fn:1e5,ff:2e5,shake:1};
-const cv=$('c'),R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+const cv=$('c'),R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true,stencil:false,powerPreference:'high-performance'});
 R.setPixelRatio(Math.min(devicePixelRatio,2));
 const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(40,1,.1,50);
 S.add(new THREE.HemisphereLight(0xffffff,0x5b21b6,.9));
@@ -1934,7 +1934,7 @@ function snap(i){if(!SN[i]){dshow(i);if(dm.g.userData.tick)dm.g.userData.tick(1.
 function dloop(){if(!dOn)return;const t=performance.now()*.003;if(dm.g.userData.tick)dm.g.userData.tick(t);dm.l.rotation.x=-.6+Math.sin(t)*.12;dm.r.rotation.x=-.6-Math.sin(t)*.12;DR.render(DS,DC);requestAnimationFrame(dloop)}
 /* значки: что надето на бойце (скин + украшения) и на ком надето каждое украшение */
 const accDef=id=>ACC.find(x=>x.id==id)||{e:'✨',n:id};
-const accBadge=i=>{const a=accOn(i)||[],sk=sapOn(i)?'💠':diaOn(i)?'💎':skinOn(i)?'✨':'';if(!a.length&&!sk)return '';return `<span class="wb" title="${[sk?'Скин':''].concat(a.map(id=>accDef(id).n)).filter(Boolean).join(', ')}">${sk}${a.map(id=>accDef(id).e).join('')}</span>`};
+const accBadge=i=>{const a=[],sk=sapOn(i)?'💠':diaOn(i)?'💎':skinOn(i)?'✨':'';if(!a.length&&!sk)return '';return `<span class="wb" title="${[sk?'Скин':''].concat(a.map(id=>accDef(id).n)).filter(Boolean).join(', ')}">${sk}${a.map(id=>accDef(id).e).join('')}</span>`};
 const accWhere=id=>{const r=[];if(!accHas(id))return r;Object.keys(ST.ae||{}).forEach(k=>{const o=aeObj(k);if(o&&F[k]&&Object.keys(o).some(c=>o[c]===id))r.push(F[k].n)});return r};
 function drawF(){const fg=$('fg');fg.innerHTML='';$('fcnt').textContent='Бойцов: '+F.filter((f,i)=>REL(i)).length+' · открыто '+F.filter((f,i)=>has(i)).length;
  F.map((f,i)=>i).filter(REL).sort((x,y)=>F[x].q-F[y].q||x-y).forEach(i=>{const f=F[i],b=document.createElement('button');b.className='rc'+(i==sel?' sel':'')+(has(i)?'':' lock');b.style.setProperty('--c',RAR[f.q].c);
@@ -1950,7 +1950,7 @@ function openD(i){dI=i;skP=sapOn(i)?3:diaOn(i)?2:skinOn(i)?1:0;const f=F[i],r=RA
  const b=$('dsel');const ow=has(i);b.textContent=!ow?(dropOk(i)?'🔒 НЕ ОТКРЫТ · ищи в магазине':'🔒 В кейсах с 20 декабря'):i==sel?'ВЫБРАН ✓':'ВЫБРАТЬ';b.disabled=!ow||i==sel;dupUI(i);skUI();$('dacc').classList.remove('on');
  $('fdm').classList.add('on');if(!dOn){dOn=1;dloop()}}
 
-let skP=0,skDirty=0;
+let skP=0,skDirty=0,accArm=null,accArmT=0;
 function accBtn(){const b=$('dacb');if(!b||dI==null)return;const a=accOn(dI)||[];b.textContent='🎭 УКРАШЕНИЯ'+(a.length?' · надето: '+a.map(id=>accDef(id).e).join(' '):'')}
 /* фото скинов: стандартный / золотой / бриллиантовый / сапфировый — в вертикали ряд из 4, в горизонтали та же полоса справа от модели */
 const SKPH={};let skPT=0;
@@ -1986,11 +1986,15 @@ function skUI(){const i=dI,own=skinOwned(i),on=skinOn(i),r=RAR[F[i].q],b=$('dskb
  }else{
   if(on||diaOn(i)||sapOn(i))b.textContent='НАДЕТЬ СТАНДАРТНЫЙ СКИН';else b.style.display='none'}}
 function skGo(d){skP=(skP+(d||1)+4)%4;dshow(dI,skP);skUI()}
-function accUI(){const i=dI,cur=accOn(i)||[],el=$('dacc');accBtn();skPhotos();
- el.innerHTML=`<h4>🎭 Украшения · ${F[i].n}</h4><small style="display:block;margin:-6px 0 8px;opacity:.85">Можно надеть по одному украшению из каждой категории (маска, головной убор, очки, обувь). Каждое украшение — на одном бойце: наденешь на другого, оно переедет.</small><div class="accg"><button class="accc${cur.length?'':' on'}" data-a=""><span class="ax">✖</span><b>Снять всё</b>${cur.length?'':'<em>НАДЕТО</em>'}</button>`+ACC.filter(a=>accHas(a.id)).map(a=>`<button class="accc${cur.includes(a.id)?' on':''}" data-a="${a.id}"${a.q!=null?` style="box-shadow:inset 0 0 0 2px ${RAR[a.q].c}"`:''}>${a.id=='mask'?`<img alt="" src="${FACE_SRC}">`:`<span class="ax">${a.e}</span>`}<b>${a.e} ${a.n}${ST.acc[a.id]>1?' ×'+ST.acc[a.id]:''}</b>${a.q!=null?`<small style="font-size:10px;font-weight:900;color:${RAR[a.q].c}">${a.q?RAR[a.q].k:'Обычный'}</small>`:''}${cur.includes(a.id)?'<em>НАДЕТО</em>':(accWhere(a.id).length?'<em class="wo">НА: '+accWhere(a.id).join(', ')+'</em>':'')}</button>`).join('')+'</div>';
- el.querySelectorAll('.accc').forEach(b=>b.onclick=()=>{const a=b.dataset.a;let mv=0,msg;const o=aeObj(i,1);
+function accUI(){const i=dI,cur=accOn(i)||[],el=$('dacc');accArm=null;clearTimeout(accArmT);accBtn();skPhotos();
+ const tiles=[];ACC.filter(a=>accHas(a.id)).forEach(a=>{const n=+ST.acc[a.id]||1,w=[];Object.keys(ST.ae||{}).forEach(k=>{const oo=aeObj(k);if(oo&&F[k]&&Object.keys(oo).some(c=>oo[c]===a.id))w.push(+k)});w.sort((x,y)=>(y===i)-(x===i));for(let c=0;c<n;c++)tiles.push([a,c<w.length?w[c]:-1])});
+ el.innerHTML=`<h4>🎭 Украшения · ${F[i].n}</h4><small style="display:block;margin:-6px 0 8px;opacity:.85">Можно надеть по одному украшению из каждой категории (маска, головной убор, очки, обувь). Каждое украшение — на одном бойце: наденешь на другого, оно переедет.</small><div class="accg"><button class="accc${cur.length?'':' on'}" data-a=""><span class="ax">✖</span><b>Снять всё</b>${cur.length?'':'<em>НАДЕТО</em>'}</button>`+tiles.map(([a,w])=>`<button class="accc${w===i?' on':''}" data-a="${a.id}" data-w="${w}"${a.q!=null?` style="box-shadow:inset 0 0 0 2px ${RAR[a.q].c}"`:''}>${a.id=='mask'?`<img alt="" src="${FACE_SRC}">`:`<span class="ax">${a.e}</span>`}<b>${a.e} ${a.n}</b>${a.q!=null?`<small style="font-size:10px;font-weight:900;color:${RAR[a.q].c}">${a.q?RAR[a.q].k:'Обычный'}</small>`:''}${w===i?'<em>НАДЕТ · на этом бойце</em>':w>=0?'<em class="wo">НАДЕТ НА: '+F[w].n+'</em>':'<em class="wo" style="color:#cbd5e1">не надет</em>'}</button>`).join('')+'</div>';
+ el.querySelectorAll('.accc').forEach(b=>b.onclick=()=>{const a=b.dataset.a,w=b.dataset.w==null||b.dataset.w===''?-1:+b.dataset.w;let mv=0,msg;const o=aeObj(i,1);
   if(!a){ST.ae[i]={};msg='Украшения сняты'}
-  else if(o[accCat(a)]===a){delete o[accCat(a)];msg='Снято: '+ACC.find(x=>x.id==a).n}
+  else if(w===i){delete o[accCat(a)];msg='Снято: '+ACC.find(x=>x.id==a).n}
+  else if(o[accCat(a)]===a){say('Это украшение уже надето на этом бойце');return}
+  else if(w>=0){const ak=a+'|'+w+'|'+i;if(accArm!==ak){accArm=ak;clearTimeout(accArmT);const q='Точно хочешь снять с бойца '+F[w].n+' и надеть на '+F[i].n+'?';b.classList.add('arm');const em=b.querySelector('em');if(em)em.textContent='❓ '+q+' Нажми ещё раз';say(q+' Нажми ещё раз');accArmT=setTimeout(()=>{if(accArm===ak&&dI===i)accUI()},5000);return}
+   accArm=null;clearTimeout(accArmT);const oo=aeObj(w);if(oo)delete oo[accCat(a)];delete SN[w];o[accCat(a)]=a;msg='Снято с: '+F[w].n+' → надето на '+F[i].n}
   else{mv=window.accTake?window.accTake(a,i):0;o[accCat(a)]=a;msg=mv&&mv.length?'Снято с: '+mv.join(', ')+' → надето на '+F[i].n:'Надето: '+ACC.find(x=>x.id==a).n}
   saveS();delete SN[i];skDirty=1;if(sel==i)pick(i);dshow(i,skP);accUI();say(msg)})}
 $('dacb').onclick=()=>{const el=$('dacc'),on=!el.classList.contains('on');el.classList.toggle('on',on);if(on){accUI();el.scrollIntoView({block:'nearest',behavior:'smooth'})}};
@@ -2521,9 +2525,10 @@ function giftUpd(dt){const p=G.p;for(let i=G.gf.length-1;i>=0;i--){const g=G.gf[
 
 // простой автоприцел: если враг близко к линии прицела, выстрел слегка подтягивается к нему (наполовину)
 const sgG=new THREE.BoxGeometry(.3,.3,1);sgG.translate(0,0,.5);
-function rocks(x,z,n,rad){for(let i=0;i<n*GFX.fx;i++){const a=Math.random()*6.28,r=Math.random()*rad,m=new THREE.Mesh(new THREE.DodecahedronGeometry(.15+Math.random()*.15),new THREE.MeshLambertMaterial({color:0x8f98a8,transparent:true}));
+const FXG={};function fxg(k,n,mk){const id=k+n;let g=FXG[id];if(!g){g=FXG[id]=mk(n);g.userData.keep=1}return g}
+function rocks(x,z,n,rad){for(let i=0;i<n*GFX.fx;i++){const a=Math.random()*6.28,r=Math.random()*rad,m=new THREE.Mesh(fxg('rk',Math.round((.15+Math.random()*.15)*40),q=>new THREE.DodecahedronGeometry(q/40)),new THREE.MeshLambertMaterial({color:0x8f98a8,transparent:true}));
  m.position.set(x+Math.cos(a)*r,.2,z+Math.sin(a)*r);GS.add(m);G.fx.push({m,t:.7,k:2,vy:4+Math.random()*4})}}
-function spikes(x,z,n,rad){for(let i=0;i<Math.ceil(n*GFX.fx);i++){const a=i/n*6.28+Math.random()*.4,r=1.2+Math.random()*(rad-1.2),h=1+Math.random()*.8,m=new THREE.Mesh(new THREE.ConeGeometry(.3,h,5),new THREE.MeshPhongMaterial({color:0x7d8696,flatShading:true,shininess:6,transparent:true}));
+function spikes(x,z,n,rad){for(let i=0;i<Math.ceil(n*GFX.fx);i++){const a=i/n*6.28+Math.random()*.4,r=1.2+Math.random()*(rad-1.2),h=Math.round((1+Math.random()*.8)*20)/20,m=new THREE.Mesh(fxg('sk',Math.round(h*20),q=>new THREE.ConeGeometry(.3,q/20,5)),new THREE.MeshPhongMaterial({color:0x7d8696,flatShading:true,shininess:6,transparent:true}));
  m.position.set(x+Math.cos(a)*r,h/2,z+Math.sin(a)*r);GS.add(m);G.fx.push({m,t:.9,k:2})}}
 function mv(e,dx,dz){e.x=Math.max(-AX+.6,Math.min(AX-.6,e.x+dx));e.z=Math.max(-A+.6,Math.min(A-.6,e.z+dz));
  OB.forEach(o=>{const cx=Math.max(o.x-o.w/2,Math.min(o.x+o.w/2,e.x)),cz=Math.max(o.z-o.d/2,Math.min(o.z+o.d/2,e.z)),ax=e.x-cx,az=e.z-cz,d=Math.hypot(ax,az);
@@ -3071,8 +3076,8 @@ function end(w,place){if(G.over)return;G.over=1;
 const bulG=new THREE.CylinderGeometry(.07,.07,.6,6);bulG.rotateX(Math.PI/2);const TRG=new THREE.SphereGeometry(.16,6,5);bulG.userData.keep=TRG.userData.keep=1;[ag,sg,wg,sgG].forEach(g_=>g_.userData.keep=1);
 function seg(x1,y1,z1,x2,y2,z2,w,col,t,k){const m=new THREE.Mesh(sgG,new THREE.MeshBasicMaterial({color:col,transparent:true}));m.position.set(x1,y1,z1);m.lookAt(x2,y2,z2);m.scale.set(w,w,Math.hypot(x2-x1,y2-y1,z2-z1)+.01);GS.add(m);G.fx.push({m,t,k:k||8})}
 function flash(x,y,z,r,c,t,gs){const m=new THREE.Mesh(new THREE.SphereGeometry(r,10,8),new THREE.MeshBasicMaterial({color:c,transparent:true}));m.position.set(x,y,z);GS.add(m);G.fx.push({m,t,k:6,gs})}
-function sparks(x,z,n,col){for(let i=0;i<n*GFX.fx;i++){const m=new THREE.Mesh(new THREE.BoxGeometry(.1,.1,.1),new THREE.MeshBasicMaterial({color:col||0x67e8f9,transparent:true})),a=Math.random()*6.28,v=2+Math.random()*3;m.position.set(x,.5,z);GS.add(m);G.fx.push({m,t:.5,k:3,vy:3+Math.random()*3,vx:Math.cos(a)*v,vz:Math.sin(a)*v})}}
-function puffs(x,z,c1,c2){for(let i=0;i<Math.ceil(9*GFX.fx);i++){const a=Math.random()*6.28,m=new THREE.Mesh(new THREE.SphereGeometry(.3+Math.random()*.2,8,6),new THREE.MeshBasicMaterial({color:i%2?c1:c2,transparent:true}));m.position.set(x+Math.cos(a)*.3,.5+Math.random(),z+Math.sin(a)*.3);GS.add(m);G.fx.push({m,t:.6,k:2,vx:Math.cos(a)*1.5,vz:Math.sin(a)*1.5,gs:2})}}
+function sparks(x,z,n,col){for(let i=0;i<n*GFX.fx;i++){const m=new THREE.Mesh(fxg('sp',0,()=>new THREE.BoxGeometry(.1,.1,.1)),new THREE.MeshBasicMaterial({color:col||0x67e8f9,transparent:true})),a=Math.random()*6.28,v=2+Math.random()*3;m.position.set(x,.5,z);GS.add(m);G.fx.push({m,t:.5,k:3,vy:3+Math.random()*3,vx:Math.cos(a)*v,vz:Math.sin(a)*v})}}
+function puffs(x,z,c1,c2){for(let i=0;i<Math.ceil(9*GFX.fx);i++){const a=Math.random()*6.28,m=new THREE.Mesh(fxg('pf',Math.round((.3+Math.random()*.2)*50),q=>new THREE.SphereGeometry(q/50,8,6)),new THREE.MeshBasicMaterial({color:i%2?c1:c2,transparent:true}));m.position.set(x+Math.cos(a)*.3,.5+Math.random(),z+Math.sin(a)*.3);GS.add(m);G.fx.push({m,t:.6,k:2,vx:Math.cos(a)*1.5,vz:Math.sin(a)*1.5,gs:2})}}
 function dring(x,z,r0,r1,t,c){const m=new THREE.Mesh(new THREE.RingGeometry(r0,r1,32),new THREE.MeshBasicMaterial({color:c||0xe3cfa2,transparent:true,side:THREE.DoubleSide}));m.rotation.x=-Math.PI/2;m.position.set(x,.06,z);GS.add(m);G.fx.push({m,t,k:3})}
 // --- Вольт: молния с ветвями, вспышками и искрами
 function bolt(x1,z1,x2,z2,t){const y=1.15,L_=Math.hypot(x2-x1,z2-z1)||1,n=Math.max(2,Math.round(L_/1.1)),nx=-(z2-z1)/L_,nz=(x2-x1)/L_,ux=(x2-x1)/L_,uz=(z2-z1)/L_;let px=x1,pz=z1;
@@ -3805,7 +3810,7 @@ const GFXP={
  m:{n:'Средний',d:'Как раньше: баланс красоты и скорости',dpr:()=>Math.min(devicePixelRatio,2),sh:0,fx:1,deco:1,tex:256,fn:1e5,ff:2e5,shake:1},
  h:{n:'Высокий',d:'Реальные тени, чёткая картинка, больше травы и эффектов, дальний обзор',dpr:()=>Math.min(devicePixelRatio*1.15,3),sh:1,fx:1.5,deco:1.4,tex:256,fn:1e5,ff:2e5,shake:1}};
 const FPS={n:0,t:0,on:0};
-function applyGfx(){const P=GFXP[ST.gfx]||GFXP.m,sh0=GFX.sh;
+function applyGfx(){const P=GFXP[ST.gfx]||GFXP.m,sh0=GFX.sh;Object.keys(FXG).forEach(k=>{try{FXG[k].dispose()}catch(e){}delete FXG[k]});
  Object.assign(GFX,{sh:P.sh,fx:P.fx,deco:P.deco,tex:P.tex,fn:P.fn,ff:P.ff,shake:P.shake});
  R.setPixelRatio(P.dpr());R.shadowMap.enabled=!!P.sh;R.shadowMap.type=THREE.PCFSoftShadowMap;
  d2.castShadow=!!P.sh;d2.shadow.mapSize.set(2048,2048);
@@ -3970,7 +3975,8 @@ function boxAnim(em,name,items,after){
    const ord=items.slice().sort((x,y)=>(x.q!=null)-(y.q!=null)),lst=$('bol'),hn=$('boh');let ix=0;
     const show=()=>{const it=ord[ix++];
      $('boi').innerHTML=it.acc?accCardHTML(it):it.k!=null?`<div class="bi bf big" style="--c:${RAR[it.q].c}"><img alt="" src="${snap(it.k)}"><b style="color:${RAR[it.q].c}">${F[it.k].n}</b><small>${RAR[it.q].k.toUpperCase()}</small>${it.dup?`<em>ДУБЛИКАТ · +${it.v} 🪙</em>`:'<em class="nw">НОВЫЙ БОЕЦ!</em>'}</div>`:`<div class="bi big"><span>${it.ic}</span>${it.t}</div>`;
-     const li=document.createElement('div');li.className='bl';li.textContent=it.acc?(it.e+' '+it.n+(it.dup?' · ещё одно':' · новое!')):it.k!=null?F[it.k].e+' '+F[it.k].n+(it.dup?' · дубликат':' · новый!'):it.ic+' '+it.t;lst.appendChild(li);
+     if(it.acc&&window.__accUp){const bx=$('boi');setTimeout(()=>window.__accUp(bx),30)}
+      const li=document.createElement('div');li.className='bl';li.textContent=it.acc?(it.e+' '+it.n+(it.dup?' · ещё одно':' · новое!')):it.k!=null?F[it.k].e+' '+F[it.k].n+(it.dup?' · дубликат':' · новый!'):it.ic+' '+it.t;lst.appendChild(li);
      if(ix>=ord.length){hn.style.display='none';$('bok').style.display='block'}else{hn.textContent='Нажми, чтобы продолжить ▶';hn.style.display=''}};
     const nx=()=>{if(ix<ord.length)show()};$('boi').onclick=nx;hn.onclick=nx;show()},120)};
  const go=()=>{if(ph)return;ph=1;bb.className='';$('boh').style.display='none';const t0=performance.now();try{SFX.ui('shake')}catch(e){}
@@ -4698,7 +4704,7 @@ var SALE_END=Date.UTC(2026,11,5,19,0,0); // 5 декабря 22:00 МСК
 var MASK_GEMS=29, MASK_RUB=29, MASK_NAME='Bagnat';
 var PAY_URL=window.EV_PAY_URL||''; // сюда можно вписать ссылку на оплату 29 ₽
 try{ACC[0].n=MASK_NAME}catch(e){}
-window.evMaskOpen=function(){return Date.now()<SALE_END};
+window.evMaskOpen=function(){return false}; // маска Bagnat снята с продажи
 // ---------- Акция: Tukky (199 💎, с 22:17 МСК 4 дек. до конца 15 дек.) ----------
 var TK_T=Date.UTC(2026,11,4,19,17,0), TK_END=Date.UTC(2026,11,15,21,0,0), TK_GEMS=199, TK_IDX=-1, tkWas=null;
 try{TK_IDX=F.findIndex(function(f){return f.n==='Tukky'})}catch(e){}
@@ -4877,16 +4883,18 @@ function loadBids(id,tk){var c=cl(),mx=document.getElementById('mkmx');
   arr.sort(function(p,q2){return q2.price-p.price||p.t-q2.t});S.bids=arr;drawBids(c.uid)
  }).catch(function(e){if(tk!==S.tok)return;if(mx)mx.innerHTML='Макс. запрос<b>—</b>';var bd=document.getElementById('mkbd');if(bd)bd.innerHTML='<div class="mke">'+errMsg(e)+'</div>'})}
 
+function grpBids(arr){var g=[],m={};arr.forEach(function(o){var k=o.bidder+'|'+o.price;if(m[k])m[k].docs.push(o);else{m[k]={o:o,docs:[o]};g.push(m[k])}});return g}
 function drawBids(uid){var mx=document.getElementById('mkmx'),bd=document.getElementById('mkbd');if(!mx||!bd)return;var arr=S.bids||[];
  mx.innerHTML='Макс. запрос<b>'+(arr.length?'💎 '+arr[0].price:'нет')+'</b>';
  if(!arr.length){bd.innerHTML='';return}
  var have=cnt(S.id)>0,top=arr[0];
- bd.innerHTML='<h3 class="mkh">Запросы на покупку</h3>'+arr.slice(0,5).map(function(o,i){var own=o.bidder===uid,ar=S.armed==='b'+o.id,btn='';
-  if(own)btn='<button class="btn mkb2 cn" data-i="'+i+'" data-a="c">Снять</button>';
+ var gr=S.bg=grpBids(arr);
+ bd.innerHTML='<h3 class="mkh">Запросы на покупку</h3>'+gr.slice(0,5).map(function(g,i){var o=g.o,own=o.bidder===uid,ar=S.armed==='b'+o.id,btn='';
+  if(own)btn='<button class="btn mkb2 cn" data-i="'+i+'" data-a="c">'+(g.docs.length>1?'Снять все':'Снять')+'</button>';
   else if(i===0&&have)btn='<button class="btn mkb2'+(ar?' ar':'')+'" data-i="'+i+'" data-a="s">'+(ar?'Точно?':'Продать')+'</button>';
-  return '<div class="mkrow bd'+(own?' own':'')+'"><div class="mks">'+(own?'⭐ Твой запрос':'👤 '+esc(o.bn))+(i===0?' · макс.':'')+'</div><div class="mkp">💎 '+o.price+'</div>'+btn+'</div>'}).join('')+
+  return '<div class="mkrow bd'+(own?' own':'')+'"><div class="mks">'+(own?'⭐ Твой запрос':'👤 '+esc(o.bn))+(g.docs.length>1?' ×'+g.docs.length:'')+(i===0?' · макс.':'')+'</div><div class="mkp">💎 '+o.price+'</div>'+btn+'</div>'}).join('')+
   (have&&top.bidder!==uid?'<small>Нажми «Продать» — получишь 💎 '+net(top.price)+' (комиссия 10%)</small>':'');
- bd.querySelectorAll('button').forEach(function(b){b.onclick=function(){var o=S.bids[+b.dataset.i];if(b.dataset.a==='c')doBidCancel(o,function(){vItem(S.id)});else doBidSell(o,uid)}})}
+ bd.querySelectorAll('button').forEach(function(b){b.onclick=function(){var g=S.bg[+b.dataset.i];if(!g)return;if(b.dataset.a==='c')doBidCancelAll(g.docs,function(){vItem(S.id)});else doBidSell(g.o,uid)}})}
 
 /* продать игроку с максимальным запросом по его цене */
 function doBidSell(o,uid){if(!o||S.busy)return;var id=o.item;
@@ -4910,27 +4918,46 @@ function doBidCancel(o,done){if(!o||S.busy)return;var c=cl();if(!c)return say('�
   else if(res.r==='sold'){say('Запрос уже исполнен! Украшение придёт к тебе');sync().catch(function(){})}
   done&&done()}).catch(function(e){S.busy=0;say(errMsg(e))})}
 
+function doBidCancelAll(docs,done){if(!docs||!docs.length||S.busy)return;if(docs.length===1)return doBidCancel(docs[0],done);var c=cl();if(!c)return say('Нет связи с облаком');S.busy=1;
+ Promise.all(docs.map(function(o){var ref=c.db.collection('bids').doc(o.id);
+  return c.db.runTransaction(function(tx){return tx.get(ref).then(function(sn){if(!sn.exists)return 0;if(sn.data().st!=='a')return 2;tx.delete(ref);return 1})}).then(function(r){return{r:r,p:o.price}},function(){return{r:0,p:0}})})).then(function(res){S.busy=0;
+  var back=0,ok=0,sold=0;res.forEach(function(x){if(x.r===1){ok++;back+=x.p}else if(x.r===2)sold++});
+  if(back){window.__cr(function(){ST.gems+=back})();saveS();try{curU()}catch(e){}}
+  if(ok)say('Запросы сняты: '+ok+' — 💎 '+back+' вернулись');
+  if(sold){say('Часть запросов уже исполнена! Украшения придут к тебе');sync().catch(function(){})}
+  done&&done()})}
+
 /* ---------- Экран: поставить запрос ---------- */
 function vBid(){var a=find(S.id);S.tok++;document.getElementById('mkt').textContent='🛒 Запрос · '+a.n;
  var loaded=S.offers!==null,low=(S.offers&&S.offers.length)?S.offers[0].price:0,cap=low||MAXP,
-  top=(S.bids&&S.bids.length)?S.bids[0].price:0,mine=(S.bids||[]).some(function(o){return o.bidder===(cl()||{}).uid});
+  top=(S.bids&&S.bids.length)?S.bids[0].price:0,myUid=(cl()||{}).uid,
+  mineN=(S.bids||[]).filter(function(o){return o.bidder===myUid}).length,rem=Math.max(0,10-mineN),qty=1;
  B().innerHTML=backBtn()+'<div class="mksplit"><div class="mkcolL"><div class="mkhero">'+pic(a,1)+'<div><b>'+esc(a.n)+'</b><small>У тебя: '+cnt(S.id)+' шт. · 💎 '+ST.gems+'</small></div></div></div><div class="mkcolR">'+
   (!loaded?'<div class="mke">Предложения ещё не загрузились.<br>Вернись назад и нажми «Обновить».</div>':
-  mine?'<div class="mke">У тебя уже есть запрос на это украшение.<br>Сними его, чтобы поставить новый.</div>':
+  !rem?'<div class="mke">У тебя уже 10 запросов на это украшение.<br>Сними часть, чтобы поставить новые.</div>':
   '<div class="mkcap">'+(low?'Самая низкая цена на рынке: <b>💎 '+low+'</b><br>Запрос не может быть выше неё.':'Предложений на рынке нет — максимум <b>💎 '+MAXP+'</b>.')+'<br>Максимальный запрос сейчас: <b>'+(top?'💎 '+top:'нет')+'</b></div>'+
-  '<div style="font-weight:900">Твой запрос, 💎</div><input id="mkpr" type="number" inputmode="numeric" min="'+MINP+'" max="'+cap+'" step="1" placeholder="Например, '+Math.max(MINP,Math.min(cap,top+1))+'"><div id="mkpv"></div><button class="btn gb2" id="mkgo">ПОСТАВИТЬ ЗАПРОС</button>')+'</div></div>';
+  '<div style="font-weight:900">Цена запроса за 1 шт., 💎</div><input id="mkpr" type="number" inputmode="numeric" min="'+MINP+'" max="'+cap+'" step="1" placeholder="Например, '+Math.max(MINP,Math.min(cap,top+1))+'">'+
+  '<div style="font-weight:900;margin-top:8px">Сколько штук · макс. '+rem+(mineN?' (уже стоит '+mineN+')':'')+'</div><div class="mkqty"><button class="btn mkqb" id="mkqm">−</button><b id="mkqn">1</b><button class="btn mkqb" id="mkqp">+</button></div>'+
+  '<div id="mkpv"></div><button class="btn gb2" id="mkgo">ПОСТАВИТЬ ЗАПРОС</button>')+'</div></div>';
  document.getElementById('mkbk').onclick=function(){vItem(S.id)};
  var inp=document.getElementById('mkpr');if(!inp)return;
- function pv(){var p=parseInt(inp.value,10),bx=document.getElementById('mkpv');
+ function pv(){var p=parseInt(inp.value,10),bx=document.getElementById('mkpv'),tot=p*qty;
   if(!(p>=MINP))bx.innerHTML='<small>Минимальный запрос — '+MINP+' 💎</small>';
   else if(p>cap)bx.innerHTML='<small>Выше '+cap+' 💎 нельзя'+(low?' — столько стоит самый дешёвый лот':'')+'</small>';
-  else bx.innerHTML='<div class="mkl"><span>Будет заморожено</span><b>💎 '+p+'</b></div><div class="mkl"><span>Останется гемов</span><b>💎 '+(ST.gems-p)+'</b></div><small>Если игрок продаст тебе украшение по этой цене — оно сразу придёт к тебе. Запрос можно снять, гемы вернутся.</small>'}
+  else bx.innerHTML='<div class="mkl"><span>Цена за 1 шт.</span><b>💎 '+p+'</b></div>'+(qty>1?'<div class="mkl"><span>Количество</span><b>× '+qty+'</b></div>':'')+'<div class="mkl"><span>Будет заморожено</span><b>💎 '+tot+'</b></div><div class="mkl"><span>Останется гемов</span><b>💎 '+(ST.gems-tot)+'</b></div><small>Если игрок продаст тебе украшение по этой цене — оно сразу придёт к тебе. Запрос можно снять, гемы вернутся.</small>'}
+ function setQ(d){qty=Math.max(1,Math.min(rem,qty+d));document.getElementById('mkqn').textContent=qty;pv()}
+ document.getElementById('mkqm').onclick=function(){setQ(-1)};document.getElementById('mkqp').onclick=function(){setQ(1)};
  inp.oninput=pv;pv();
- document.getElementById('mkgo').onclick=function(){var p=parseInt(inp.value,10),id=S.id;
+ document.getElementById('mkgo').onclick=function(){var p=parseInt(inp.value,10),id=S.id,n=qty,tot=p*n;
   if(!(p>=MINP))return say('Минимальный запрос — '+MINP+' 💎');if(p>cap)return say('Запрос выше цены на рынке: максимум '+cap+' 💎');
-  if(ST.gems<p)return say('Не хватает гемов 💎');if(S.busy)return;var c=cl();if(!c)return say('Нет связи с облаком, подожди пару секунд');
-  S.busy=1;ST.gems-=p;saveS();try{curU()}catch(e){}
-  c.db.collection('bids').add({item:id,bidder:c.uid,bn:ST.nick||'Игрок',price:p,st:'a',seller:'',t:Date.now()}).then(function(){S.busy=0;say('✅ Запрос поставлен: 💎 '+p);vItem(id)}).catch(function(e){S.busy=0;window.__cr(function(){ST.gems+=p})();saveS();try{curU()}catch(e2){}say(errMsg(e))})}}
+  if(ST.gems<tot)return say('Не хватает гемов 💎 (нужно '+tot+')');if(S.busy)return;var c=cl();if(!c)return say('Нет связи с облаком, подожди пару секунд');
+  S.busy=1;ST.gems-=tot;saveS();try{curU()}catch(e){}
+  var t0=Date.now(),lastErr=null;
+  Promise.all(Array.apply(null,Array(n)).map(function(_,k){return c.db.collection('bids').add({item:id,bidder:c.uid,bn:ST.nick||'Игрок',price:p,st:'a',seller:'',t:t0+k}).then(function(){return 1},function(e){lastErr=e;return 0})})).then(function(r){
+   S.busy=0;var ok=r.reduce(function(x,y){return x+y},0),fail=n-ok;
+   if(fail){window.__cr(function(){ST.gems+=p*fail})();saveS();try{curU()}catch(e2){}}
+   if(ok)say('✅ Запрос поставлен: '+(ok>1?ok+' шт. по ':'')+'💎 '+p+(ok>1?' (всего 💎 '+p*ok+')':'')+(fail?' · не вышло: '+fail:''));else say(lastErr?errMsg(lastErr):'Не удалось поставить запрос');
+   vItem(id)})}}
 
 /* исполненные запросы: покупатель получает украшение */
 function syncBids(c){return c.db.collection('bids').where('bidder','==',c.uid).limit(100).get().then(function(q){
@@ -4985,9 +5012,9 @@ function vSell(){var a=find(S.id),have=cnt(S.id);S.tok++;
 function vMine(){S.cat=S.id=null;var tk=++S.tok;document.getElementById('mkt').textContent='📦 Мои лоты';
  B().innerHTML=backBtn()+'<div id="mkol"><small>Загружаю…</small></div>';document.getElementById('mkbk').onclick=vMain;
  sync().then(function(r){if(tk!==S.tok)return;var ol=document.getElementById('mkol');if(!ol)return;var act=r.active.sort(function(a,b){return b.t-a.t});
-  var c0=cl();if(c0)c0.db.collection('bids').where('bidder','==',c0.uid).limit(100).get().then(function(q){if(tk!==S.tok)return;var bl=[];q.forEach(function(d){var x=d.data();if(x.st==='a')bl.push({id:d.id,item:x.item,price:+x.price||0})});if(!bl.length)return;var o2=document.getElementById('mkol');if(!o2)return;
-   o2.insertAdjacentHTML('beforeend','<h3 class="mkh">🛒 Мои запросы</h3>'+bl.map(function(o,i){var a=find(o.item)||{id:o.item,n:o.item,e:'❔'};return '<div class="mkrow bd">'+pic(a)+'<div class="mks">'+esc(a.n)+'</div><div class="mkp">💎 '+o.price+'</div><button class="btn mkb2 cn" data-b="'+i+'">Снять</button></div>'}).join(''));
-   o2.querySelectorAll('button[data-b]').forEach(function(b){b.onclick=function(){doBidCancel(bl[+b.dataset.b],vMine)}})}).catch(function(){});
+  var c0=cl();if(c0)c0.db.collection('bids').where('bidder','==',c0.uid).limit(100).get().then(function(q){if(tk!==S.tok)return;var bl=[];q.forEach(function(d){var x=d.data();if(x.st==='a')bl.push({id:d.id,item:x.item,price:+x.price||0})});if(!bl.length)return;var bm={},bg=[];bl.forEach(function(o){var k=o.item+'|'+o.price;if(bm[k])bm[k].docs.push(o);else{bm[k]={o:o,docs:[o]};bg.push(bm[k])}});bl=bg;var o2=document.getElementById('mkol');if(!o2)return;
+   o2.insertAdjacentHTML('beforeend','<h3 class="mkh">🛒 Мои запросы</h3>'+bl.map(function(g,i){var o=g.o,a=find(o.item)||{id:o.item,n:o.item,e:'❔'};return '<div class="mkrow bd">'+pic(a)+'<div class="mks">'+esc(a.n)+(g.docs.length>1?' ×'+g.docs.length:'')+'</div><div class="mkp">💎 '+o.price+'</div><button class="btn mkb2 cn" data-b="'+i+'">Снять</button></div>'}).join(''));
+   o2.querySelectorAll('button[data-b]').forEach(function(b){b.onclick=function(){doBidCancelAll(bl[+b.dataset.b].docs,vMine)}})}).catch(function(){});
   if(!act.length){ol.insertAdjacentHTML('afterbegin','<div class="mke">У тебя нет выставленных лотов.</div>');return}
   ol.innerHTML=act.map(function(o,i){var a=find(o.item)||{id:o.item,n:o.item,e:'❔'};
    return '<div class="mkrow">'+pic(a)+'<div class="mks">'+esc(a.n)+'<br><small>получишь 💎 '+net(o.price)+'</small></div><div class="mkp">💎 '+o.price+'</div><button class="btn mkb2 cn" data-i="'+i+'">Снять</button></div>'}).join('');
@@ -5015,6 +5042,9 @@ setInterval(function(){try{var g=document.getElementById('game');if(g&&getComput
 </script>
 <style>
 .mkpic img.mkmd{width:72px;height:86px;border:0;border-radius:0;object-fit:contain;background:none}
+.accc.arm{box-shadow:0 0 0 3px #ffd23f,0 0 16px #ffd23f88!important;animation:glow2 1s infinite}.accc.arm em{color:#ffd23f;font-weight:900;white-space:normal}
+.mkqty{display:flex;align-items:center;justify-content:center;gap:16px;margin:6px 0 8px}.mkqty b{min-width:46px;text-align:center;font-size:28px;color:#ffd23f}.mkqb{width:46px;height:46px;padding:0;font-size:26px;background:linear-gradient(#a78bfa,#7c3aed)}
+#boi .mkpic.big{display:block;line-height:0}#boi .mkpic.big img.mkmd{width:min(60vw,230px);height:min(72vw,276px);filter:drop-shadow(0 8px 10px #000a)}
 .mkpic.big img.mkmd{width:112px;height:134px}
 </style>
 <script>
@@ -5049,6 +5079,7 @@ function frames(id,n){
 function up(el){var id=el.dataset.mid,big=el.classList.contains('big'),fr=frames(id,big?16:1);if(!fr||!fr.length)return;
  var im=document.createElement('img');im.alt='';im.className='mkmd';im.src=fr[0];el.innerHTML='';el.appendChild(im);
  if(big&&fr.length>1){var k=0,t=setInterval(function(){if(!document.body.contains(im)){clearInterval(t);return}k=(k+1)%fr.length;im.src=fr[k]},110)}}
+window.__accUp=function(c){try{var e=c&&c.querySelector('.mkpic[data-mid]');if(e&&!e.dataset.done){e.dataset.done=1;up(e)}}catch(x){}};
 var busy=0;
 function scan(){if(busy)return;var els=document.querySelectorAll('#mkb .mkpic[data-mid]:not([data-done])');if(!els.length)return;busy=1;var i=0;
  (function step(){var t0=performance.now();while(i<els.length&&performance.now()-t0<14){var el=els[i++];el.dataset.done=1;try{if(el.isConnected)up(el)}catch(e){}}
@@ -6297,7 +6328,7 @@ function rr(){sd=(sd*16807)%2147483647;return sd/2147483647}
 function init3(){
  if(R3||bad3)return;
  try{
-  R3=new THREE.WebGLRenderer({canvas:q('mr3'),antialias:true});R3.setClearColor(0x86c7ea,1);
+  R3=new THREE.WebGLRenderer({canvas:q('mr3'),antialias:true,stencil:false,powerPreference:'high-performance'});R3.setClearColor(0x86c7ea,1);
   MS=new THREE.Scene();MS.fog=new THREE.Fog(0x86c7ea,1e5,2e5);
   CAM=new THREE.PerspectiveCamera(30,1,1,400);
   MS.add(new THREE.HemisphereLight(0xfff4dd,0x3b6b3b,.9));var dl=new THREE.DirectionalLight(0xffffff,.55);dl.position.set(-14,30,18);MS.add(dl);
@@ -7042,7 +7073,7 @@ window.accBoxHTML=function(){
 var _bh=window.boxesHTML;
 window.boxesHTML=function(){return _bh()+accBoxHTML()};
 window.accCardHTML=function(it){var c=AQC[it.q];
- return '<div class="bi bf big" style="--c:'+c+'"><span style="font-size:84px;line-height:1.1;filter:drop-shadow(0 6px 8px #000a)">'+it.e+'</span><b style="color:'+c+'">'+it.n+'</b>'+
+ return '<div class="bi bf big" style="--c:'+c+'"><span class="mkpic big" data-mid="'+it.id+'"><span style="font-size:84px;line-height:1.1;filter:drop-shadow(0 6px 8px #000a)">'+it.e+'</span></span><b style="color:'+c+'">'+it.n+'</b>'+
   '<small>'+AQN[it.q].toUpperCase()+' · '+it.cat.toUpperCase()+'</small>'+
   (it.dup?'<em>УЖЕ БЫЛО · теперь у тебя: '+it.cnt+'</em>':'<em class="nw">НОВОЕ УКРАШЕНИЕ!</em>')+'</div>'};
 window.openAccBox=function(free){
@@ -7052,7 +7083,7 @@ window.openAccBox=function(free){
  var l=NEWACC.filter(function(a){return a.q===q}),a=l[Math.floor(Math.random()*l.length)];
  if(free)ST.bgA--;else ST.gems-=AB_PRICE;ST.acc=ST.acc||{};var had=+ST.acc[a.id]||0;ST.acc[a.id]=had+1;
  saveS();curU();caseBusy=1;
- boxAnim('🎁','Кейс украшений',[{acc:1,q:q,e:a.e,n:a.n,cat:CATN[a.t],dup:had>0,cnt:had+1}],function(){caseBusy=0;if($('sm').classList.contains('on'))renderShop()})};
+ boxAnim('🎁','Кейс украшений',[{acc:1,id:a.id,q:q,e:a.e,n:a.n,cat:CATN[a.t],dup:had>0,cnt:had+1}],function(){caseBusy=0;if($('sm').classList.contains('on'))renderShop()})};
 window.__accNew=NEWACC;
 })();
 
