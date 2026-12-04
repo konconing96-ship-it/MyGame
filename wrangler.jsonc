@@ -1,0 +1,14 @@
+{
+  "name": "metik-server",
+  "main": "index.js",
+  "compatibility_date": "2026-11-01",
+  "durable_objects": {
+    "bindings": [
+      { "name": "MM", "class_name": "Matchmaker" },
+      { "name": "ROOM", "class_name": "Room" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Matchmaker", "Room"] }
+  ]
+}
