@@ -2147,11 +2147,11 @@ const mh=(a,b)=>{let h=Math.imul(a^0x9e3779b9,0x85ebca6b)^Math.imul(b+0x7f4a7c15
 /* ===== Разовый эвент: пт 4 декабря 2026, 22:00 МСК (=19:00 UTC) =====
    22:00–22:10 радуга на весь экран + x2 кубки; 22:10 выходит карта «Снежная» (идёт в ротацию дальше), 22:10–22:15 x2 кубки */
 const EVT0=Date.UTC(2026,11,4,19,0,0),EVT1=EVT0+600000,EVT2=EVT1+300000;
-const EVT3=EVT0+1200000,EVT4=EVT3+600000,EVT5=EVT4+300000,EVT6=EVT5+300000,EVT7=EVT6+5000,EVT8=EVT0+3600000,EVTE=Date.UTC(2026,11,31,21,0,0); /* 22:35–22:40 x10 + эффекты; 22:40:00–:05 x100; до 23:00 x2 лихорадка; потом надпись «Ждём тебя 31 декабря» до конца 31.12 МСК */ /* 22:30–22:35: x5 кубки */ /* 22:20–22:30: x3 кубки + лихорадка сундуков */
+const EVT3=EVT0+1200000,EVT4=EVT3+600000,EVT5=EVT4+300000,EVT6=EVT5+300000,EVT7=EVT6+5000,EVT8=EVT0+3600000,EVTE=Date.UTC(2026,11,31,21,0,0); /* 22:35–22:40 x10 + эффекты; 22:40:00–:05 x100; до 23:00 x3 лихорадка; потом надпись «Ждём тебя 31 декабря» до конца 31.12 МСК */ /* 22:30–22:35: x5 кубки */ /* 22:20–22:30: x3 кубки + лихорадка сундуков */
 var EVC_P=.2,EVC_T=10; /* шанс сундуков в матче и через сколько секунд после старта боя они появляются */
 const LOCK0=EVT0+900000,LOCK1=EVT0+1140000,lockOn=()=>{const n=Date.now();return n>=LOCK0&&n<LOCK1},lockSay=()=>say('⛔ Временно нельзя! Вход в игру закрыт до 22:19 по Москве');
 const XT0=Date.UTC(2026,11,1,19,0,0);/* 1 декабря 2026, 22:00 МСК, x2 на 10 минут */
-const evMul=()=>{const n=Date.now();return n>=XT0&&n<XT0+600000?2:n>=EVT6&&n<EVT7?100:n>=EVT7&&n<EVT8?2:n>=EVT5&&n<EVT6?10:n>=EVT4&&n<EVT5?5:n>=EVT3&&n<EVT4?3:(n>=EVT0&&n<EVT2?2:1)};
+const evMul=()=>{const n=Date.now();return n>=XT0&&n<XT0+600000?2:n>=EVT6&&n<EVT7?100:n>=EVT7&&n<EVT8?3:n>=EVT5&&n<EVT6?10:n>=EVT4&&n<EVT5?5:n>=EVT3&&n<EVT4?3:(n>=EVT0&&n<EVT2?2:1)};
 const evChestOn=()=>{const n=Date.now();return n>=EVT3&&n<EVT4};
 const evBoxRoll=()=>{const r=Math.random()*100;return r<60?0:r<85?1:r<95?2:3}; /* 60% маленький, 25% средний, 10% большой, 5% мега */
 const evChestRoll=()=>evChestOn()&&(!SR||SR.r<=1)&&Math.random()<EVC_P?1:0;
@@ -3972,6 +3972,11 @@ var FIREBASE_CONFIG={apiKey:"AIzaSyASXPbNcEwcEZV7JG7hGix-bj7UnHDZR4U",authDomain
 // ---------- Акции (вкладка АКЦИИ в магазине) ----------
 var SALE_END=Date.UTC(2026,11,4,18,59,0); // маска Bagnat: до пятницы 4 декабря 21:59 МСК
 var TUK_REL=Date.UTC(2026,11,4,19,17,0), TUK_END=Date.UTC(2026,11,15,21,0,0), TUK_GEMS=249; // Tukky: с 22:17 МСК 4 декабря до конца 15 декабря (МСК)
+var TUK_SALE=49; // персональная цена для аккаунта Tukky
+function accMail(n){var b=new TextEncoder().encode(String(n).trim().toLowerCase()),h='';b.forEach(function(x){h+=('0'+x.toString(16)).slice(-2)});return 'u'+h+'@players.game'}
+/* личность проверяется по e-mail облачного аккаунта (ник в профиле можно вписать любой) */
+window.__isAcc=function(n){try{var u=window.CL&&CL.user;return !!(u&&!u.isAnonymous&&CL.ready&&u.email===accMail(n))}catch(e){return false}};
+function tukPrice(){return window.__isAcc('Tukky')?TUK_SALE:TUK_GEMS}
 var MASK_GEMS=29, MASK_RUB=29, MASK_NAME='Bagnat';
 var PAY_URL=window.EV_PAY_URL||''; // сюда можно вписать ссылку на оплату 29 ₽
 try{ACC[0].n=MASK_NAME}catch(e){}
@@ -3987,14 +3992,14 @@ window.evPromoHTML=function(){var h='';
  if(window.tukOpen()){var ti=tukIdx(),ow=ti>=0&&ST.owned.includes(ti);
   h+='<div class="evcard"><div class="evtag">COLLAB</div><div style="font-size:44px">🎭</div><img alt="" src="'+(ti>=0?snap(ti):'')+'"><h3 style="font-size:22px">Tukky<br><small style="font-size:12px;color:#f9a8d4">Collab-боец</small></h3>'+
   '<p>Новый Collab-боец: хулиган в маске Гая Фокса. Два быстрых снаряда за выстрел, ульта «Взлом» — компьютер с дронами. Ещё выпадает в Большом (0.5%) и Мега (1%) кейсах.</p><small>В акциях до 15 декабря. Осталось</small><div class="cd gt" id="evcd3" style="font-size:20px">'+fmtT(TUK_END-Date.now())+'</div>'+
-  '<div class="evpr">'+(ow?'<button class="btn gb3" style="margin:0" disabled>✅ Уже у тебя</button>':'<button class="btn gb3" style="margin:0" onclick="tukBuy()">'+TUK_GEMS+' 💎</button>')+'</div></div>'}
+  (!ow&&tukPrice()<TUK_GEMS?'<div style="margin:6px 0 2px;font-weight:900;color:#4ade80;font-size:14px">🔥 Персональная скидка: <s style="color:#fca5a5">'+TUK_GEMS+'</s> → '+tukPrice()+' 💎</div>':'')+'<div class="evpr">'+(ow?'<button class="btn gb3" style="margin:0" disabled>✅ Уже у тебя</button>':'<button class="btn gb3" style="margin:0" onclick="tukBuy()">'+tukPrice()+' 💎</button>')+'</div></div>'}
  return h};
 window.evBuy=function(){if(!window.maskOpen())return say('Акция закончилась');if(ST.gems<MASK_GEMS)return say('Не хватает гемов 💎 (нужно '+MASK_GEMS+')');
  ST.gems-=MASK_GEMS;ST.acc=ST.acc||{};ST.acc.mask=(+ST.acc.mask||0)+1;saveS();curU();say('🎭 Куплено: '+MASK_NAME+' (у тебя: '+ST.acc.mask+')! Надень в «Украшениях» бойца');renderShop()};
 window.evPay=function(){if(!window.maskOpen())return say('Акция закончилась');if(PAY_URL)return void window.open(PAY_URL,'_blank');say('Оплата в рублях пока не подключена')};
 window.tukBuy=function(){var i=tukIdx();if(i<0||!window.tukOpen())return say('Акция закончилась');if(ST.owned.includes(i))return say('У тебя уже есть Tukky');
- if(ST.gems<TUK_GEMS)return say('Не хватает гемов 💎 (нужно '+TUK_GEMS+')');
- ST.gems-=TUK_GEMS;ST.owned.push(i);saveS();curU();say('🎭 Куплен боец: Tukky!');renderShop()};
+ var pr=tukPrice();if(ST.gems<pr)return say('Не хватает гемов 💎 (нужно '+pr+')');
+ ST.gems-=pr;ST.owned.push(i);saveS();curU();say('🎭 Куплен боец: Tukky!');renderShop()};
 var shopWas=null;
 setInterval(function(){var so=window.evShopOpen();
  if(shopWas!==null&&so!==shopWas&&$('sm').classList.contains('on'))try{renderShop()}catch(e){}
@@ -4545,7 +4550,7 @@ function banner(c,t,sub,vt,dur){var du=dur||4.6;clearTimeout(bt);bn.classList.re
 var BN={1:['#ff3d9a','🌈 X2 НАЧАЛСЯ!','10 минут x2 кубки · 🎰 KISIKGRADER открыт до 23:00','Эвент начался! Двойные кубки! Открыт Кисикградер!'],
         2:['#38bdf8','❄️ НОВАЯ КАРТА!','«Снежная» уже в игре · x2 кубки ещё 5 минут','Вышла новая карта! Снежная!'],
         9:['#fde047','🎆 ЖДЁМ ТЕБЯ 31 ДЕКАБРЯ!','Спасибо, что был с нами на эвенте','Спасибо за эвент! Ждём тебя тридцать первого декабря!',9],
-        8:['#ff7a18','🔥 ЛИХОРАДКА X2!','Эффекты выключены · до 23:00 победы дают x2 кубки','Лихорадка! Двойные кубки до одиннадцати!'],
+        8:['#ff7a18','🔥 ЛИХОРАДКА X3!','Эффекты выключены · до 23:00 победы дают x3 кубки','Лихорадка! Тройные кубки до одиннадцати!'],
         7:['#ff2d2d','💥 X100 КУБКОВ!','Всего 5 секунд! Успей закончить бой','Икс сто! Пять секунд!'],
         6:['#ff00e6','🌀 X10 КУБКОВ!','5 минут: экран плывёт, а победы дают в 10 раз больше кубков','Десять иксов! Держись, экран поплыл!'],
         5:['#ff3b30','🔥 X5 КУБКИ И ИНВЕРСИЯ!','5 минут: цвета всей игры перевёрнуты, победы дают x5 кубков','Инверсия! Пятикратные кубки! Быстрее в бой!'],
@@ -4573,7 +4578,7 @@ function tick(){
  else if(f===5){el.classList.add('go');el.innerHTML='🔄 Инверсия · <b>x5 🏆</b> · ещё '+mmss(EVT5-n)}
  else if(f===6){el.classList.add('go');el.innerHTML='🌀 <b>x10 🏆</b> · ещё '+mmss(EVT6-n)}
  else if(f===7){el.classList.add('go');el.innerHTML='💥 <b>x100 🏆</b> · ещё '+Math.max(1,Math.ceil((EVT7-n)/1000))+' с'}
- else if(f===8){el.classList.add('go');el.innerHTML='🔥 Лихорадка <b>x2 🏆</b> · ещё '+mmss(EVT8-n)}
+ else if(f===8){el.classList.add('go');el.innerHTML='🔥 Лихорадка <b>x3 🏆</b> · ещё '+mmss(EVT8-n)}
  else if(f===9){el.classList.add('fin');el.innerHTML='🎆 <b>Ждём тебя 31 декабря!</b>'}
  else el.style.display='none';
 /* разовый x2 1 декабря в 22:00 МСК на 10 минут (XT0 задан в основном скрипте) */
@@ -4775,6 +4780,20 @@ window.EVMUSIC={_st:function(){return[tr,st,AC&&AC.state,fin]},_render:function(
    try{say('💎 Баланс гемов: 4500')}catch(e){}
   }catch(e){}
  }
+ /* kisik: когда открывается KISIKGRADER (пт 4 декабря, 22:00 МСК) — один раз +150 гемов, +5000 монет, +5000 очков силы.
+    Личность — по e-mail облачного аккаунта (как у владельца), выдача через __cr (легальный источник валюты). */
+ var KG_OPEN=Date.UTC(2026,11,4,19,0,0);
+ function chkKisik(){
+  try{
+   if(ST.kg150||Date.now()<KG_OPEN)return;
+   if(!window.__isAcc||!window.__isAcc('kisik'))return;
+   if(penFor()&&!ST.pnA)return;                 /* сначала пересчёт баланса по персональному правилу, потом награда */
+   window.__cr(function(){ST.gems+=150;ST.coins+=5000;ST.pp+=5000})();
+   ST.kg150=1;
+   try{saveS()}catch(e){}try{curU()}catch(e){}
+   try{say('🎰 KISIKGRADER открыт! +150 💎 · +5000 🪙 · +5000 💪')}catch(e){}
+  }catch(e){}
+ }
  function chk2(){
   var cf=penFor();if(!cf)return;
   if(!ST.pnA)pen2(cf);
@@ -4783,7 +4802,7 @@ window.EVMUSIC={_st:function(){return[tr,st,AC&&AC.state,fin]},_render:function(
  function check(){
   try{
    if(typeof ST==='undefined'||typeof F==='undefined')return;
-   if(!ST.ban&&!over()){chk2();chkOwner()}
+   if(!ST.ban&&!over()){chk2();chkOwner();chkKisik()}
    if(ST.ban||over()){
     if(!ST.ban){ST.ban=1;try{saveS()}catch(e){}}   /* бан запоминается, даже если потратить валюту */
     show();
